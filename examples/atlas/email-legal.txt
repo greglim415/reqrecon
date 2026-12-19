@@ -1,0 +1,7 @@
+Author: Marcus Weber
+Date: 2026-01-20
+Subject: Re: Atlas - data handling
+
+Hi Priya,
+A reminder from Legal: expense claims contain employee personal data, so all Atlas data must be stored and processed in the EU region only. No exceptions without a signed-off DPIA.
+Also, claim records must be retained for 10 years.

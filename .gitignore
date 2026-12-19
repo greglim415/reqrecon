@@ -1,4 +1,10 @@
-runs/
 __pycache__/
 *.pyc
 .env
+# work data: never commit
+config.json
+prompt.md
+reply.md
+drafts*.md
+tickets.csv
+runs/

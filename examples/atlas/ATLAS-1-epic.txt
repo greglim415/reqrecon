@@ -1,0 +1,9 @@
+Author: Priya Raman
+Date: 2026-01-08
+
+Jira epic ATLAS-1: Expense approval MVP
+
+High-level requirements:
+- Managers can review, approve and reject expense claims.
+- Every approval is auditable.
+- Works for approvers in APAC and the EU.
