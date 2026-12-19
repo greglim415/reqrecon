@@ -86,7 +86,7 @@ def render(tickets: list[dict], conflicts: list[dict], sources: list[Source], la
     by_id = {s.id: s for s in sources}
     out = ["# Ticket drafts", "",
            f"{len(tickets)} drafts from {len(sources)} sources. Edit anything you like, change `[ ]` to `[x]`",
-           "on the tickets to create, then run `python -m ticketflow push drafts.md`.", ""]
+           "on the tickets to create, then run `/ticketflow create` in Claude Code.", ""]
     if conflicts:
         out += ["## Conflicts to resolve first", ""]
         out += [f"- {c.get('summary', '')} ({', '.join(c.get('sources', []))})" for c in conflicts] + [""]

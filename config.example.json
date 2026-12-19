@@ -1,7 +1,5 @@
 {
-  "jira_url": "https://jira.example.com",
-  "auth": "bearer",
-  "project": "ATLAS",
+  "project": "MYTEAM",
   "epic_link_field": "parent",
   "labels": ["ticketflow"],
   "extra_fields": {},

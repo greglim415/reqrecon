@@ -10,6 +10,12 @@ You do the AI work and the Jira calls. The `ticketflow` Python commands do the c
 bookkeeping. Run them from the repo root. Settings (project key, labels, team context, extra fields)
 are in `config.json`. Arguments: $ARGUMENTS
 
+**Before anything else:** check that you have Jira MCP tools in this session (tools to read an
+issue, search with JQL and create an issue). Jira is reached only through MCP: never use a Jira
+REST API, token or script instead. If there are no Jira tools, stop and tell the user to connect
+one (README, section 1, step 1: `claude mcp list`, then `/mcp` to sign in).
+If `config.json` is missing, tell the user to copy `config.example.json` and fill it in.
+
 ## Mode 1: check  (`/ticketflow check <KEY ...> --code <dir>`)
 
 Reviews epics or BLIs (often LLM-written by another team) against the real codebase.
