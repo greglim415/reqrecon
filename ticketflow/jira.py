@@ -109,10 +109,34 @@ def push(drafts: str, cfg: dict, really: bool) -> None:
     jira = Jira(cfg)
     for t in todo:
         key = jira.create(to_payload(t, cfg))
-        # Mark it created and save straight away, so a re-run (or a crash halfway) never duplicates it.
-        text = text.replace(t["header"], re.sub(r"^## \[[^\]]*\]", f"## [created {key}]", t["header"]), 1)
-        path.write_text(text, encoding="utf-8")
+        mark_created(path, t, key)
         print(f"Created {key}: {t['summary']}")
+
+
+def mark_created(path: Path, t: dict, key: str) -> None:
+    """Change '## [x]' to '## [created KEY]' and save straight away,
+    so a re-run (or a crash halfway) never creates the same ticket twice."""
+    text = path.read_text(encoding="utf-8")
+    new_header = re.sub(r"^## \[[^\]]*\]", f"## [created {key}]", t["header"])
+    path.write_text(text.replace(t["header"], new_header, 1), encoding="utf-8")
+
+
+def ticked(drafts: str, cfg: dict) -> list[dict]:
+    """The ticked tickets as plain JSON with a Markdown description, for creating them some
+    other way than the REST API (e.g. Claude Code with a Jira MCP connection)."""
+    out = []
+    for n, t in enumerate(parse_drafts(Path(drafts).read_text(encoding="utf-8")), 1):
+        if t["mark"] != "x":
+            continue
+        s = t["sections"]
+        description = s.get("Description", "")
+        for name in ("Acceptance criteria", "Open questions", "Sources"):
+            if s.get(name):
+                description += f"\n\n**{name}**\n{s[name]}"
+        out.append({"n": n, "project": cfg.get("project", ""), "type": t["type"], "summary": t["summary"],
+                    "epic": t["epic"], "labels": t["labels"], "description": description,
+                    "extra_fields": cfg.get("extra_fields", {})})
+    return out
 
 
 def export_csv(drafts: str, cfg: dict, out: str) -> None:

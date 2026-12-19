@@ -8,6 +8,32 @@ your files + Jira epics ──prompt──> prompt.md ──(your AI tool)──
         ──drafts──> drafts.md (you edit and tick) ──push──> Jira
 ```
 
+## Easiest: Claude Code with a Jira MCP connection
+
+If your Claude Code CLI is connected to Jira through MCP, you don't need a Jira token or the
+copy-paste step. Claude writes the drafts and talks to Jira for you.
+
+1. Copy `config.example.json` to `config.json` and fill in `project`, `labels`, `extra_fields`,
+   `epic_link_field` and `team_context` (see the table below; `jira_url` and `auth` aren't needed).
+2. Put your sources in a folder (see "Every time", step 1).
+3. Start `claude` in this repo and run:
+
+   ```
+   /ticketflow draft my-sources ATLAS-1 ATLAS-2
+   ```
+
+   Claude reads the epics and their existing tickets through MCP, drafts tickets into `drafts.md`,
+   and summarises the conflicts and weak spots.
+4. Edit `drafts.md` and tick `[x]` on the tickets you want.
+5. Run `/ticketflow create`. Claude lists the tickets, asks you to confirm, creates them through
+   MCP, and marks each one `[created KEY]` in `drafts.md`.
+
+The steps Claude follows are in `.claude/skills/ticketflow/SKILL.md`. Edit that file to change
+the workflow.
+
+The rest of this README covers using ticketflow without Claude Code: any AI chat tool, plus the
+Jira REST API or CSV import.
+
 ## Setup (once)
 
 1. Copy `config.example.json` to `config.json` and fill it in:

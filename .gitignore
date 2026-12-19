@@ -8,3 +8,5 @@ reply.md
 drafts*.md
 tickets.csv
 runs/
+.ticketflow/
+.claude/settings.local.json
