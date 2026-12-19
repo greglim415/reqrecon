@@ -10,6 +10,8 @@
   prompt  <folder> --epics-json FILE    epics + existing tickets fetched via MCP, as JSON
   ticked  drafts.md                     print the ticked tickets as JSON
   mark    drafts.md <n> <KEY>           record that ticket n was created as KEY
+
+  names   <ticket text file> <code dir>  check which code names in a ticket exist in the code
 """
 from __future__ import annotations
 
@@ -18,6 +20,7 @@ import json
 from pathlib import Path
 
 from .draft import build_prompt, parse_reply, render
+from .codecheck import check_names
 from .jira import Jira, export_csv, mark_created, parse_drafts, push, ticked
 from .sources import load_sources
 
@@ -44,6 +47,9 @@ def main() -> None:
     s.add_argument("drafts")
     s.add_argument("--out", default="tickets.csv")
     sub.add_parser("ticked").add_argument("drafts")
+    s = sub.add_parser("names")
+    s.add_argument("ticket")
+    s.add_argument("code")
     s = sub.add_parser("mark")
     s.add_argument("drafts")
     s.add_argument("n", type=int)
@@ -77,6 +83,8 @@ def main() -> None:
         print(f"Wrote {a.out}: {len(tickets)} drafts ({low} low confidence), {len(conflicts)} conflicts.")
     elif a.cmd == "push":
         push(a.drafts, cfg, a.yes)
+    elif a.cmd == "names":
+        check_names(Path(a.ticket).read_text(encoding="utf-8"), a.code)
     elif a.cmd == "ticked":
         print(json.dumps(ticked(a.drafts, cfg), indent=2, ensure_ascii=False))
     elif a.cmd == "mark":

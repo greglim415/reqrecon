@@ -28,6 +28,31 @@ copy-paste step. Claude writes the drafts and talks to Jira for you.
 5. Run `/ticketflow create`. Claude lists the tickets, asks you to confirm, creates them through
    MCP, and marks each one `[created KEY]` in `drafts.md`.
 
+### Checking epics and BLIs against the code
+
+When another team's epics or BLIs describe a codebase (for example, LLM-written from their code),
+check them before you build on them:
+
+```
+/ticketflow check RES-42 --code C:\path\to\their\repo
+```
+
+Claude writes `.ticketflow/check-RES-42.md` with a verdict and every claim marked Supported,
+Contradicted, Not in code, Unverifiable or Vague, with `file:line` evidence. It never edits their
+ticket or their code.
+
+To use the code as a source when breaking items down, add `--code` to `draft`:
+
+```
+/ticketflow draft my-sources RES-42 --code C:\path\to\their\repo
+```
+
+It runs the check first, so made-up claims become open questions instead of tickets.
+
+You can also run the non-AI part on its own. Save a ticket's text to a file, then:
+`python -m ticketflow names ticket.md C:\path\to\repo` lists the functions, files and config keys
+it mentions that don't exist in the code, with "did you mean" suggestions.
+
 The steps Claude follows are in `.claude/skills/ticketflow/SKILL.md`. Edit that file to change
 the workflow.
 
