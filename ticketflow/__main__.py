@@ -3,6 +3,7 @@
 These are the helper commands the /ticketflow skill in Claude Code runs. Claude reads and
 creates Jira tickets through your Jira MCP connection; these commands never contact Jira.
 
+  gather  <KEY ...> [--other-sources F]   start a fresh sources folder for this run
   sources <folder>                        show the source files that were loaded
   adrs    <repo clone> <folder>           copy ADRs + their PR discussions into a sources folder
   names   <ticket text file> <code dir>   list code names in a ticket that don't exist in the code
@@ -20,7 +21,7 @@ from pathlib import Path
 from .adrs import import_adrs
 from .codecheck import check_names
 from .draft import build_prompt, parse_reply, render
-from .sources import load_sources
+from .sources import gather, load_sources
 from .tickets import mark_created, ticked
 
 
@@ -29,6 +30,9 @@ def main() -> None:
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--config", default="config.json")
     sub = p.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("gather")
+    s.add_argument("keys", nargs="+")
+    s.add_argument("--other-sources", help="your folder of emails and chat for this item")
     sub.add_parser("sources").add_argument("folder")
     s = sub.add_parser("adrs")
     s.add_argument("repo", help="local clone of the ADR repository")
@@ -56,7 +60,9 @@ def main() -> None:
 
     cfg = json.loads(Path(a.config).read_text(encoding="utf-8")) if Path(a.config).exists() else {}
 
-    if a.cmd == "sources":
+    if a.cmd == "gather":
+        gather(a.keys, a.other_sources)
+    elif a.cmd == "sources":
         for src in load_sources(a.folder):
             print(f"{src.id:>4}  {src.date or 'undated':10}  {src.author[:20]:20}  {src.file}")
     elif a.cmd == "adrs":

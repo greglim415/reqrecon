@@ -3,5 +3,6 @@
   "epic_link_field": "parent",
   "labels": ["ticketflow"],
   "extra_fields": {},
+  "team_code": "",
   "team_context": "Team of 5 (3 backend, 1 frontend, 1 QA), two-week sprints. Write stories as 'As a <role>, I want <goal>, so that <reason>'. Acceptance criteria in Given/When/Then."
 }

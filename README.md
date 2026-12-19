@@ -74,13 +74,16 @@ MCP connection: there are no Jira tokens or URLs in this repo.
    | `team_context` | Team size, sprint length, how you like tickets written. Claude follows it. |
    | `extra_fields` | Fields your project requires. Start with `{}` and add only when Jira asks. |
    | `epic_link_field` | `"parent"` on Jira Cloud. On Jira Data Center, the Epic Link field ID, e.g. `"customfield_10014"` (ask your Jira admin or Claude). |
+   | `team_code` | Path to your team's own codebase, e.g. `"C:\\code\\my-team-repo"` (double backslashes in JSON). Used to scan what already exists before drafting. Leave `""` to skip. |
 
 4. **Clone the repos you'll use.**
-   - The codebase you'll check against, e.g. the research team's repo, to `C:\code\research-repo`.
-   - The ADR repo, e.g. to `C:\code\adr-repo`. Note the folder the ADRs are in (often `docs/adr`).
+   - **Your team's codebase**, the one your team will change, e.g. `C:\code\my-team-repo`. Put its
+     path in `team_code` in `config.json`.
+   - **The research team's codebase**, to check their epics and BLIs against, e.g. `C:\code\research-repo`.
+   - **The ADR repo**, e.g. `C:\code\adr-repo`. Note the folder the ADRs are in (often `docs/adr`).
 
-   Claude runs `git pull` on the ADR repo before using it. For the code repo, run `git pull` yourself
-   before each check.
+   Claude runs `git pull` on your team's repo and the ADR repo before using them. For the research
+   repo, run `git pull` yourself before each check. Claude only reads these repos, never changes them.
 
    To read the comments on ADR pull requests, ticketflow uses the GitHub CLI. Install it from
    [cli.github.com](https://cli.github.com), then sign in once:
@@ -124,17 +127,12 @@ Each claim is marked **Supported**, **Contradicted**, **Not in code** (often inv
 Ask Claude: *"Draft a comment for RES-42 from the check."* Edit it and post it yourself.
 Claude never comments on or edits other teams' tickets.
 
-### Step 3: Gather context
+### Step 3: Add emails and chat (optional)
 
-Make a folder for the item, e.g. `sources\RES-42\`.
-
-**ADRs** come in automatically in step 4, from the ADR repo. Claude picks the ADRs relevant to the
-item and copies each one, plus the discussion on the pull requests that changed it (comments,
-review comments, approvals), into this folder word for word. PR discussions matter: objections and
-conditions often never make it into the ADR itself.
-
-**Emails and chat:** add one `.txt` file per email or chat thread. Paste in the content, with these
-two lines at the top:
+Claude collects most context itself in step 4: the epic or BLI from Jira, the ADRs and their PR
+discussions, the code check, and the scan of your team's code. The only things it can't reach are
+**emails and chat**. If they matter, make a folder for the item, e.g. `other-sources\RES-42\`,
+with one `.txt` file per email or chat thread. Paste in the content, with these two lines at the top:
 
 ```
 Author: Ken Lim
@@ -149,23 +147,41 @@ Date: 2026-02-10
 
 ### Step 4: Draft the breakdown
 
+The simplest version, using only the epic or BLI from Jira (plus your team's code, if `team_code`
+is set in `config.json`):
+
 ```
-/ticketflow draft sources\RES-42 RES-42 --code C:\code\research-repo --adrs C:\code\adr-repo
+/ticketflow draft RES-42
 ```
 
-Claude:
-1. pulls the ADR repo, picks the relevant ADRs (and tells you which), and imports them with their
-   PR discussions;
-2. reuses today's check of the code;
-3. reads the tickets that already exist under RES-42, so it won't duplicate them;
-4. writes `drafts.md`.
+With everything:
 
-Leave out `--code` or `--adrs` if you don't need them. If your ADRs aren't in `docs/adr`, add
-`--adr-path <folder>`.
+```
+/ticketflow draft RES-42 --other-sources other-sources\RES-42 --code C:\code\research-repo --adrs C:\code\adr-repo
+```
 
-To import ADRs yourself instead:
-`python -m ticketflow adrs C:\code\adr-repo sources\RES-42 --only 0007 0012`
-(`--only` matches part of the file name; leave it out to import all ADRs).
+| Option | Adds |
+|---|---|
+| `--other-sources <folder>` | Your emails and chat (step 3) |
+| `--adrs <repo>` | Relevant ADRs and the discussion on their pull requests. Add `--adr-path <folder>` if they aren't in `docs/adr`. |
+| `--code <repo>` | The check of the research team's claims against their code (step 1) |
+| `--team-code <repo>` | Your team's codebase, if it isn't set in `config.json` |
+
+Claude collects everything into one working folder, `.ticketflow\RES-42\sources\`, rebuilt on
+every run (your `other-sources` folder is only read):
+
+1. **The epic or BLI itself** from Jira, with its comments, so tickets can quote it.
+2. **ADRs and PR discussions:** Claude picks the relevant ADRs and tells you which. Objections in
+   PRs often never make it into the ADR itself, so they're treated as possible conflicts.
+3. **The code check** of the research team's claims (reused if you ran step 1 today).
+4. **A scan of your team's codebase:** what already exists, what's partly built, what's new, and
+   which files are risky to touch. It's saved as `team-code-RES-42.md` in that folder: worth reading
+   yourself.
+
+Then it reads the tickets that already exist under RES-42 (so it won't duplicate them) and writes
+`drafts.md`. Tickets skip work your code already does, say "extend X" for partly built features,
+and name the files they'll change. Every file and function name in the drafts is checked against
+your code.
 
 ### Step 5: Review drafts.md
 
@@ -217,7 +233,7 @@ Claude lists the ticked tickets and asks you to confirm, then creates them. Each
 
 ## 3. When requirements change
 
-Add the new email to the item's `sources` folder and run step 4 again. New or changed ADRs and
+Add the new email to the item's `other-sources` folder and run step 4 again. New or changed ADRs and
 new PR comments are picked up automatically, because step 4 pulls the ADR repo each time. Your previous
 `drafts.md` is kept as `drafts.previous.md`, so no edits are lost.
 
@@ -244,7 +260,7 @@ doesn't draft them again.
 | Jira says a field is required | Add it to `extra_fields` in `config.json`, e.g. `{"components": [{"name": "Backend"}]}` |
 | Linking to the epic fails | Set the `Epic:` line in `drafts.md` to your own epic, or leave it empty. Check `epic_link_field`. |
 | Sources show as `undated` | Add a `Date: yyyy-mm-dd` line near the top of the file. Check with `python -m ticketflow sources <folder>`. |
-| Every ticket is low confidence | There's nothing to quote. Add the epic text or related emails to the sources folder. |
+| Every ticket is low confidence | The epic or BLI is too thin to quote. Add emails or chat with `--other-sources`, or ADRs with `--adrs`. |
 | The check lists plain words as "not found" | Expected: anything that looks like code is checked. Claude judges which misses matter. |
 
 ---
@@ -252,8 +268,8 @@ doesn't draft them again.
 ## 6. Data rules
 
 - Only use AI tools and a Jira MCP server your company has approved for this data.
-- `config.json`, `drafts.md`, `prompt.md`, `reply.md` and `.ticketflow/` stay out of git
-  (see `.gitignore`). Keep your `sources` folders out of this repo too.
+- `config.json`, `drafts.md`, `prompt.md`, `reply.md`, `.ticketflow/` and `other-sources/` stay out
+  of git (see `.gitignore`).
 
 ## What's in the repo
 

@@ -30,6 +30,9 @@ Break the high-level requirements into tickets the team can pick up, using the s
 - Acceptance criteria must be testable. Where a source is vague ("fast", "lots of users"), add an
   open question asking for a number instead of inventing one.
 - Skip anything an existing ticket already covers.
+- If a scan of the team's codebase is among the sources: don't draft work it says already exists.
+  For partly built features, write the ticket as "extend X", not "build X". In each description,
+  name the files or modules the ticket will change, using only paths that appear in the scan.
 - "epic": the key of the epic the ticket belongs to, or "" if none fits.
 
 Reply with JSON only, in this shape:
