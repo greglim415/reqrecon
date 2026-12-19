@@ -75,8 +75,22 @@ MCP connection: there are no Jira tokens or URLs in this repo.
    | `extra_fields` | Fields your project requires. Start with `{}` and add only when Jira asks. |
    | `epic_link_field` | `"parent"` on Jira Cloud. On Jira Data Center, the Epic Link field ID, e.g. `"customfield_10014"` (ask your Jira admin or Claude). |
 
-4. **Get the codebase you'll check against,** e.g. clone the research team's repo to
-   `C:\code\research-repo`. Run `git pull` in it before each check.
+4. **Clone the repos you'll use.**
+   - The codebase you'll check against, e.g. the research team's repo, to `C:\code\research-repo`.
+   - The ADR repo, e.g. to `C:\code\adr-repo`. Note the folder the ADRs are in (often `docs/adr`).
+
+   Claude runs `git pull` on the ADR repo before using it. For the code repo, run `git pull` yourself
+   before each check.
+
+   To read the comments on ADR pull requests, ticketflow uses the GitHub CLI. Install it from
+   [cli.github.com](https://cli.github.com), then sign in once:
+
+   ```powershell
+   gh auth login                                   # github.com
+   gh auth login --hostname <your GitHub host>     # GitHub Enterprise, e.g. github.yourcompany.com
+   ```
+
+   Check with `gh auth status`.
 
 5. **Do a test run** with a small, low-stakes BLI, and create only one ticket. It tells you whether
    epic linking and required fields work in your Jira.
@@ -112,28 +126,46 @@ Claude never comments on or edits other teams' tickets.
 
 ### Step 3: Gather context
 
-Make a folder for the item, e.g. `sources\RES-42\`, with one `.txt` or `.md` file per ADR, email
-or chat thread. Paste in the content, with these two lines at the top:
+Make a folder for the item, e.g. `sources\RES-42\`.
+
+**ADRs** come in automatically in step 4, from the ADR repo. Claude picks the ADRs relevant to the
+item and copies each one, plus the discussion on the pull requests that changed it (comments,
+review comments, approvals), into this folder word for word. PR discussions matter: objections and
+conditions often never make it into the ADR itself.
+
+**Emails and chat:** add one `.txt` file per email or chat thread. Paste in the content, with these
+two lines at the top:
 
 ```
 Author: Ken Lim
 Date: 2026-02-10
 
-(paste the ADR, email or chat here)
+(paste the email or chat here)
 ```
 
 - Use `yyyy-mm-dd` dates: sources are sorted by date, so the newest decision wins.
-- Name files clearly (`ADR-001-hosting.md`, `email-legal.txt`): tickets cite them by file name.
+- Name files clearly (`email-legal.txt`, `chat-scope-2026-02.txt`): tickets cite them by file name.
 - Only add what's relevant. Five good sources beat thirty noisy ones.
 
 ### Step 4: Draft the breakdown
 
 ```
-/ticketflow draft sources\RES-42 RES-42 --code C:\code\research-repo
+/ticketflow draft sources\RES-42 RES-42 --code C:\code\research-repo --adrs C:\code\adr-repo
 ```
 
-Claude reuses today's check, reads the tickets that already exist under RES-42 (so it won't
-duplicate them), and writes `drafts.md`. Leave out `--code` if there's no codebase involved.
+Claude:
+1. pulls the ADR repo, picks the relevant ADRs (and tells you which), and imports them with their
+   PR discussions;
+2. reuses today's check of the code;
+3. reads the tickets that already exist under RES-42, so it won't duplicate them;
+4. writes `drafts.md`.
+
+Leave out `--code` or `--adrs` if you don't need them. If your ADRs aren't in `docs/adr`, add
+`--adr-path <folder>`.
+
+To import ADRs yourself instead:
+`python -m ticketflow adrs C:\code\adr-repo sources\RES-42 --only 0007 0012`
+(`--only` matches part of the file name; leave it out to import all ADRs).
 
 ### Step 5: Review drafts.md
 
@@ -185,7 +217,8 @@ Claude lists the ticked tickets and asks you to confirm, then creates them. Each
 
 ## 3. When requirements change
 
-Add the new email or ADR to the item's `sources` folder and run step 4 again. Your previous
+Add the new email to the item's `sources` folder and run step 4 again. New or changed ADRs and
+new PR comments are picked up automatically, because step 4 pulls the ADR repo each time. Your previous
 `drafts.md` is kept as `drafts.previous.md`, so no edits are lost.
 
 Claude skips tickets that already exist, but it only finds tickets linked to the item (through the
@@ -205,6 +238,8 @@ doesn't draft them again.
 | Problem | Fix |
 |---|---|
 | Claude says it has no Jira tools | Jira MCP isn't connected in this session. Run `claude mcp list`, then `/mcp` inside Claude to sign in (section 1, step 1). |
+| `gh` fails when importing ADRs | Run `gh auth status`. For GitHub Enterprise, sign in with `gh auth login --hostname <your GitHub host>`. |
+| No PR discussions were imported | The ADRs were committed directly, not through pull requests. Only PRs that changed the ADR files are found. |
 | Claude can't read a ticket | Your Jira account may not have access to that project. Open the ticket in the browser to check. |
 | Jira says a field is required | Add it to `extra_fields` in `config.json`, e.g. `{"components": [{"name": "Backend"}]}` |
 | Linking to the epic fails | Set the `Epic:` line in `drafts.md` to your own epic, or leave it empty. Check `epic_link_field`. |
@@ -227,6 +262,7 @@ doesn't draft them again.
 | `.claude/skills/ticketflow/SKILL.md` | The steps Claude follows for check, draft and create |
 | `ticketflow/sources.py` | Reads source files: author, date, text |
 | `ticketflow/draft.py` | Builds the prompt, checks the AI's citations and quotes, writes `drafts.md` |
+| `ticketflow/adrs.py` | Copies ADRs and their PR discussions from a repo clone (git + gh) |
 | `ticketflow/codecheck.py` | Finds code names in a ticket that don't exist in the codebase |
 | `ticketflow/tickets.py` | Reads `drafts.md` back, lists ticked tickets, records created keys |
 | `examples/atlas/` | A small fake project to try things on |

@@ -4,6 +4,7 @@ These are the helper commands the /ticketflow skill in Claude Code runs. Claude 
 creates Jira tickets through your Jira MCP connection; these commands never contact Jira.
 
   sources <folder>                        show the source files that were loaded
+  adrs    <repo clone> <folder>           copy ADRs + their PR discussions into a sources folder
   names   <ticket text file> <code dir>   list code names in a ticket that don't exist in the code
   prompt  <folder> --epics-json FILE      write the drafting prompt (epics fetched by Claude via MCP)
   drafts  <folder> <reply file>           check the AI's reply and write drafts.md for review
@@ -16,6 +17,7 @@ import argparse
 import json
 from pathlib import Path
 
+from .adrs import import_adrs
 from .codecheck import check_names
 from .draft import build_prompt, parse_reply, render
 from .sources import load_sources
@@ -28,6 +30,12 @@ def main() -> None:
     p.add_argument("--config", default="config.json")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("sources").add_argument("folder")
+    s = sub.add_parser("adrs")
+    s.add_argument("repo", help="local clone of the ADR repository")
+    s.add_argument("folder", help="sources folder to write into")
+    s.add_argument("--path", default="docs/adr", help="ADR folder inside the repo (default docs/adr)")
+    s.add_argument("--only", nargs="*", default=[], help="only ADR files whose name contains one of these")
+    s.add_argument("--no-prs", action="store_true", help="skip pull request discussions")
     s = sub.add_parser("names")
     s.add_argument("ticket")
     s.add_argument("code")
@@ -51,6 +59,8 @@ def main() -> None:
     if a.cmd == "sources":
         for src in load_sources(a.folder):
             print(f"{src.id:>4}  {src.date or 'undated':10}  {src.author[:20]:20}  {src.file}")
+    elif a.cmd == "adrs":
+        import_adrs(a.repo, a.folder, a.path, a.only, not a.no_prs)
     elif a.cmd == "names":
         check_names(Path(a.ticket).read_text(encoding="utf-8"), a.code)
     elif a.cmd == "prompt":
