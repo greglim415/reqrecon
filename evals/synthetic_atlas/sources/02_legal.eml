@@ -1,0 +1,22 @@
+From: Marcus Weber <marcus.weber@atlas.example>
+To: Priya Raman <priya.raman@atlas.example>
+Cc: atlas-team@atlas.example
+Date: Tue, 20 Jan 2026 16:05:00 +0100
+Subject: Re: Atlas - kickoff notes and must-haves
+Content-Type: text/plain; charset="utf-8"
+
+Hi Priya,
+
+A reminder from Legal: expense claims contain employee personal data, so all Atlas data must be stored and processed in the EU region only. No exceptions without a signed-off DPIA.
+
+Also, claim records must be retained for 10 years.
+
+Best,
+Marcus Weber
+Legal Counsel
+
+On Mon, 12 Jan 2026 at 09:30, Priya Raman wrote:
+> Hi all,
+> Thanks for joining the kickoff. Here's what Finance Ops needs from Atlas:
+> - Managers must be able to approve expense claims up to 5,000 EUR without a second approver.
+> - The approval screen should be fast.

@@ -1,0 +1,19 @@
+From: Priya Raman <priya.raman@atlas.example>
+To: atlas-team@atlas.example
+Date: Mon, 12 Jan 2026 09:30:00 +0800
+Subject: Atlas - kickoff notes and must-haves
+Content-Type: text/plain; charset="utf-8"
+
+Hi all,
+
+Thanks for joining the kickoff. Here's what Finance Ops needs from Atlas, our new expense approval tool:
+
+- Managers must be able to approve expense claims up to 5,000 EUR without a second approver.
+- Every approval must be logged with who approved, when, and the amount, for audit.
+- The approval screen should be fast. Managers complain the current tool is slow.
+- We're targeting go-live at the start of Q3.
+
+Let me know if I missed anything.
+
+Priya
+Product, Finance Ops

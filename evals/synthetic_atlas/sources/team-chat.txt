@@ -1,0 +1,8 @@
+[2026-02-24 09:12] Ken Lim: quick scope check before sprint planning: MVP is web only. No mobile app or mobile-optimised UI until after go-live.
+[2026-02-24 09:15] Priya Raman: ok for me
+[2026-02-24 09:40] Priya Raman: btw the external auditors will need read access to the approval logs during the audit. They don't have corporate accounts.
+[2026-02-24 09:41] Ken Lim: hmm, let's discuss
+[2026-03-02 14:05] Priya Raman: Finance just updated the policy: the manager approval limit is now 10,000 EUR, effective April.
+[2026-03-02 14:07] Ken Lim: noted
+[2026-03-02 14:20] Jun Tan: anyone up for lunch at 1?
+[2026-03-03 11:30] Ken Lim: heads up, go-live is moving to the end of Q3 because of the ERP change freeze.
