@@ -40,6 +40,8 @@ def main() -> None:
     s.add_argument("--path", default="docs/adr", help="ADR folder inside the repo (default docs/adr)")
     s.add_argument("--only", nargs="*", default=[], help="only ADR files whose name contains one of these")
     s.add_argument("--no-prs", action="store_true", help="skip pull request discussions")
+    s.add_argument("--pr", nargs="*", type=int, default=[],
+                   help="these PR numbers too: any branch, open or closed, with the ADRs as they are in each PR")
     s = sub.add_parser("names")
     s.add_argument("ticket")
     s.add_argument("code")
@@ -66,7 +68,7 @@ def main() -> None:
         for src in load_sources(a.folder):
             print(f"{src.id:>4}  {src.date or 'undated':10}  {src.author[:20]:20}  {src.file}")
     elif a.cmd == "adrs":
-        import_adrs(a.repo, a.folder, a.path, a.only, not a.no_prs)
+        import_adrs(a.repo, a.folder, a.path, a.only, not a.no_prs, a.pr)
     elif a.cmd == "names":
         check_names(Path(a.ticket).read_text(encoding="utf-8"), a.code)
     elif a.cmd == "prompt":

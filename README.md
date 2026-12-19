@@ -164,6 +164,7 @@ With everything:
 |---|---|
 | `--other-sources <folder>` | Your emails and chat (step 3) |
 | `--adrs <repo>` | Relevant ADRs and the discussion on their pull requests. Add `--adr-path <folder>` if they aren't in `docs/adr`. |
+| `--adr-prs <n ...>` | Specific ADR pull requests, e.g. `--adr-prs 57 63`, whatever branch they target and whether merged, open or closed. Leave it out and Claude finds the relevant ones itself. |
 | `--code <repo>` | The check of the research team's claims against their code (step 1) |
 | `--team-code <repo>` | Your team's codebase, if it isn't set in `config.json` |
 
@@ -171,8 +172,9 @@ Claude collects everything into one working folder, `.ticketflow\RES-42\sources\
 every run (your `other-sources` folder is only read):
 
 1. **The epic or BLI itself** from Jira, with its comments, so tickets can quote it.
-2. **ADRs and PR discussions:** Claude picks the relevant ADRs and tells you which. Objections in
-   PRs often never make it into the ADR itself, so they're treated as possible conflicts.
+2. **ADRs and PR discussions:** Claude picks the relevant ADRs and pull requests, and tells you
+   which. Objections in PRs often never make it into the ADR itself, so they're treated as possible
+   conflicts. ADRs in open or unmerged PRs are labelled as proposals and never treated as decisions.
 3. **The code check** of the research team's claims (reused if you ran step 1 today).
 4. **A scan of your team's codebase:** what already exists, what's partly built, what's new, and
    which files are risky to touch. It's saved as `team-code-RES-42.md` in that folder: worth reading
@@ -255,7 +257,7 @@ doesn't draft them again.
 |---|---|
 | Claude says it has no Jira tools | Jira MCP isn't connected in this session. Run `claude mcp list`, then `/mcp` inside Claude to sign in (section 1, step 1). |
 | `gh` fails when importing ADRs | Run `gh auth status`. For GitHub Enterprise, sign in with `gh auth login --hostname <your GitHub host>`. |
-| No PR discussions were imported | The ADRs were committed directly, not through pull requests. Only PRs that changed the ADR files are found. |
+| No PR discussions were imported | The ADRs were committed directly, or the PRs went into a branch your clone hasn't checked out. Pass the PR numbers with `--adr-prs`. |
 | Claude can't read a ticket | Your Jira account may not have access to that project. Open the ticket in the browser to check. |
 | Jira says a field is required | Add it to `extra_fields` in `config.json`, e.g. `{"components": [{"name": "Backend"}]}` |
 | Linking to the epic fails | Set the `Epic:` line in `drafts.md` to your own epic, or leave it empty. Check `epic_link_field`. |

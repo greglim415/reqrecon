@@ -1,7 +1,7 @@
 ---
 name: ticketflow
 description: Check epics and BLIs against the codebase, break them down into Jira tickets using ADRs, emails, chat and code as sources, let the user review them, then create the approved ones through the Jira MCP connection. Use when the user runs /ticketflow or asks to check, break down or create Jira tickets from requirements.
-argument-hint: "check <KEY ...> --code <dir>  |  draft <KEY ...> [--other-sources <folder>] [--code <dir>] [--adrs <repo clone>] [--team-code <dir>]  |  create"
+argument-hint: "check <KEY ...> --code <dir>  |  draft <KEY ...> [--other-sources <folder>] [--code <dir>] [--adrs <repo clone> [--adr-prs <n ...>]] [--team-code <dir>]  |  create"
 ---
 
 # ticketflow
@@ -57,7 +57,7 @@ For each key:
 6. Show the user the verdict and the worst problems. Offer to draft a polite comment for the item's
    authors, but never post comments or edit their item yourself.
 
-## Mode 2: draft  (`/ticketflow draft <KEY ...> [--other-sources <folder>] [--code <dir>] [--adrs <repo clone> [--adr-path <folder>]] [--team-code <dir>]`)
+## Mode 2: draft  (`/ticketflow draft <KEY ...> [--other-sources <folder>] [--code <dir>] [--adrs <repo clone> [--adr-path <folder>] [--adr-prs <n ...>]] [--team-code <dir>]`)
 
 Everything for this run is collected in one working folder, `<S>` below, rebuilt on every run.
 Only `--other-sources` comes from the user (emails, chat); read it, never write to it.
@@ -85,10 +85,17 @@ Only `--other-sources` comes from the user (emails, chat); read it, never write 
    - Check that `gh auth status` succeeds. If not, stop and point the user to the README setup.
    - Run `git -C <repo clone> pull` to get the latest ADRs (read only; never commit or push there).
    - List the ADRs in `<repo clone>/<adr-path>` (default `docs/adr`) with their titles, and pick the
-     ones relevant to the items. Tell the user which you picked and why, in one line each.
-   - Run `python -m ticketflow adrs <repo clone> <S> --path <adr-path> --only <part of each picked file name>`.
-     This copies the ADRs and the discussion on the pull requests that changed them, word for
-     word. Never write ADR or PR text into the folder yourself.
+     ones relevant to the items. These come from the branch the clone has checked out.
+   - PRs: use the numbers in `--adr-prs` if given. Otherwise look for open PRs and PRs into other
+     branches that add or change ADRs, from inside the clone:
+     `gh pr list --state all --limit 200 --json number,title,state,baseRefName,files --jq '.[] | select(any(.files[]; .path | startswith("<adr-path>/"))) | "\(.number) \(.state) into \(.baseRefName): \(.title)"'`
+     and pick the ones relevant to the items, especially open PRs proposing new or changed ADRs.
+   - Tell the user which ADRs and PR numbers you picked and why, one line each.
+   - Run `python -m ticketflow adrs <repo clone> <S> --path <adr-path> --only <part of each picked file name> --pr <picked PR numbers>`.
+     This copies the ADRs, the ADR versions in those PRs (labelled merged, open or closed) and the
+     PR discussions, word for word. Never write ADR or PR text into the folder yourself.
+   - An ADR version from a PR that is OPEN or CLOSED WITHOUT MERGING is a proposal, not a decision:
+     never draft tickets as if it were decided. Put it in open questions or conflicts.
 4. If `--code` is given: run Mode 1 for each key first (unless `.ticketflow/check-<KEY>.md` already
    exists from today), then copy each check report to `<S>/code-check-<KEY>.md`, so tickets can
    cite the code excerpts in it.
