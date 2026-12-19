@@ -74,13 +74,28 @@ MCP connection: there are no Jira tokens or URLs in this repo.
    | `team_context` | Team size, sprint length, how you like tickets written. Claude follows it. |
    | `extra_fields` | Fields your project requires. Start with `{}` and add only when Jira asks. |
    | `epic_link_field` | `"parent"` on Jira Cloud. On Jira Data Center, the Epic Link field ID, e.g. `"customfield_10014"` (ask your Jira admin or Claude). |
-   | `team_code` | Path to your team's own codebase, e.g. `"C:\\code\\my-team-repo"` (double backslashes in JSON). Used to scan what already exists before drafting. Leave `""` to skip. |
 
-4. **Clone the repos you'll use.**
-   - **Your team's codebase**, the one your team will change, e.g. `C:\code\my-team-repo`. Put its
-     path in `team_code` in `config.json`.
-   - **The research team's codebase**, to check their epics and BLIs against, e.g. `C:\code\research-repo`.
-   - **The ADR repo**, e.g. `C:\code\adr-repo`. Note the folder the ADRs are in (often `docs/adr`).
+   Then the paths, so you don't have to type them every run (double backslashes in JSON, e.g.
+   `"C:\\code\\my-team-repo"`). Leave any of them `""` if you don't use it:
+
+   | Field | What to put | Same as |
+   |---|---|---|
+   | `team_code` | Your team's codebase. Scanned before drafting, so tickets skip what exists. | `--team-code` |
+   | `research_code` | The research team's codebase, to check their epics and BLIs against. | `--research-code` |
+   | `adr_repo` | The ADR repo. | `--adrs` |
+   | `adr_path` | The folder the ADRs are in, inside that repo. Default `docs/adr`. | `--adr-path` |
+   | `other_sources` | A folder with one subfolder of emails and chat per item, e.g. `other-sources` → `other-sources\RES-42\`. | `--other-sources` |
+
+   An option on the command line always wins over the config. To skip a configured one for a single
+   run, say so, e.g. `/ticketflow draft RES-42 --no-adrs`.
+
+4. **Clone the repos you'll use** to the paths you put in `config.json`:
+   - **your team's codebase**, the one your team will change;
+   - **the research team's codebase**;
+   - **the ADR repo**.
+
+   Then check your settings: `python -m ticketflow config`. It shows each path and whether it exists
+   and is a git clone.
 
    Claude runs `git pull` on your team's repo and the ADR repo before using them. For the research
    repo, run `git pull` yourself before each check. Claude only reads these repos, never changes them.
@@ -107,10 +122,11 @@ Start `claude` in the `reqrecon` folder, then:
 ### Step 1: Check it
 
 ```
-/ticketflow check RES-42 --code C:\code\research-repo
+/ticketflow check RES-42
 ```
 
-Claude reads RES-42 from Jira and checks every claim in it against the code. It writes
+Claude reads RES-42 from Jira and checks every claim in it against the research code (`research_code`
+in `config.json`, or `--research-code <folder>`). It writes
 `.ticketflow/check-RES-42.md`, which starts with a verdict:
 
 | Verdict | What to do |
@@ -131,8 +147,9 @@ Claude never comments on or edits other teams' tickets.
 
 Claude collects most context itself in step 4: the epic or BLI from Jira, the ADRs and their PR
 discussions, the code check, and the scan of your team's code. The only things it can't reach are
-**emails and chat**. If they matter, make a folder for the item, e.g. `other-sources\RES-42\`,
-with one `.txt` file per email or chat thread. Paste in the content, with these two lines at the top:
+**emails and chat**. If they matter, make a folder for the item inside your `other_sources` folder,
+e.g. `other-sources\RES-42\`, with one `.txt` file per email or chat thread. It's picked up
+automatically; no folder means no emails or chat, which is fine. Paste in the content, with these two lines at the top:
 
 ```
 Author: Ken Lim
@@ -147,26 +164,18 @@ Date: 2026-02-10
 
 ### Step 4: Draft the breakdown
 
-The simplest version, using only the epic or BLI from Jira (plus your team's code, if `team_code`
-is set in `config.json`):
-
 ```
 /ticketflow draft RES-42
 ```
 
-With everything:
+That uses everything set in `config.json`. Options, only when you need them:
 
-```
-/ticketflow draft RES-42 --other-sources other-sources\RES-42 --code C:\code\research-repo --adrs C:\code\adr-repo
-```
-
-| Option | Adds |
+| Option | Does |
 |---|---|
-| `--other-sources <folder>` | Your emails and chat (step 3) |
-| `--adrs <repo>` | Relevant ADRs and the discussion on their pull requests. Add `--adr-path <folder>` if they aren't in `docs/adr`. |
-| `--adr-prs <n ...>` | Specific ADR pull requests, e.g. `--adr-prs 57 63`, whatever branch they target and whether merged, open or closed. Leave it out and Claude finds the relevant ones itself. |
-| `--code <repo>` | The check of the research team's claims against their code (step 1) |
-| `--team-code <repo>` | Your team's codebase, if it isn't set in `config.json` |
+| `--adr-prs <n ...>` | Use these ADR pull requests, e.g. `--adr-prs 57 63`, whatever branch they target and whether merged, open or closed. Leave it out and Claude finds the relevant ones itself. |
+| `--other-sources <folder>` | Take emails and chat from this folder instead of `other-sources\RES-42`. |
+| `--team-code`, `--research-code`, `--adrs`, `--adr-path` | Use a different path than `config.json` for this run. |
+| `--no-adrs`, `--no-research-code`, `--no-team-code`, `--no-other-sources` | Skip that source for this run. |
 
 Claude collects everything into one working folder, `.ticketflow\RES-42\sources\`, rebuilt on
 every run (your `other-sources` folder is only read):
@@ -262,7 +271,8 @@ doesn't draft them again.
 | Jira says a field is required | Add it to `extra_fields` in `config.json`, e.g. `{"components": [{"name": "Backend"}]}` |
 | Linking to the epic fails | Set the `Epic:` line in `drafts.md` to your own epic, or leave it empty. Check `epic_link_field`. |
 | Sources show as `undated` | Add a `Date: yyyy-mm-dd` line near the top of the file. Check with `python -m ticketflow sources <folder>`. |
-| Every ticket is low confidence | The epic or BLI is too thin to quote. Add emails or chat with `--other-sources`, or ADRs with `--adrs`. |
+| Every ticket is low confidence | The epic or BLI is too thin to quote. Add emails or chat to `other-sources\RES-42`, or set `adr_repo`. |
+| A source was skipped | Run `python -m ticketflow config`: a path marked MISSING is wrong in `config.json`. |
 | The check lists plain words as "not found" | Expected: anything that looks like code is checked. Claude judges which misses matter. |
 
 ---

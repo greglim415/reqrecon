@@ -44,10 +44,11 @@ def load_sources(folder: str | Path) -> list[Source]:
     return [Source(id=f"S{i}", **d) for i, d in enumerate(items, 1)]
 
 
-def gather(keys: list[str], other: str | None) -> Path:
+def gather(keys: list[str], other: str | None, base: str | None = None) -> Path:
     """Create a fresh working folder for this run, .ticketflow/<KEYS>/sources, and copy your
-    other sources (emails, chat) into it. Claude then adds the Jira items, ADRs and code check.
-    Your own folder is only read, never changed."""
+    other sources (emails, chat) into it: from `other` if given, else from <base>/<KEY> for each
+    key (base = other_sources in config.json). Claude then adds the Jira items, ADRs and code
+    check. Your own folders are only read, never changed."""
     import shutil
 
     for key in keys:
@@ -55,17 +56,22 @@ def gather(keys: list[str], other: str | None) -> Path:
             raise SystemExit(f"{key!r} doesn't look like a Jira key.")
     if other and not Path(other).is_dir():
         raise SystemExit(f"Other sources folder {other!r} doesn't exist.")
+    if other:
+        found = [(Path(other), "")]
+    else:  # per-item subfolders of the configured base folder; missing ones are fine
+        found = [(Path(base) / k, k if len(keys) > 1 else "") for k in keys if base and (Path(base) / k).is_dir()]
     folder = Path(".ticketflow") / "_".join(keys) / "sources"
     if folder.exists():
         shutil.rmtree(folder)  # rebuilt every run, so nothing stale is left behind
     folder.mkdir(parents=True)
     copied = 0
-    if other:
-        for p in Path(other).rglob("*"):
+    for src, sub in found:
+        for p in src.rglob("*"):
             if p.is_file() and p.suffix.lower() in (".txt", ".md"):
-                target = folder / p.relative_to(other)
+                target = folder / sub / p.relative_to(src)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(p, target)
                 copied += 1
-    print(f"Sources folder: {folder.as_posix()} ({copied} file(s) copied from {other or 'no other sources'})")
+    origin = ", ".join(src.as_posix() for src, _ in found) or "no other sources"
+    print(f"Sources folder: {folder.as_posix()} ({copied} file(s) copied from {origin})")
     return folder
