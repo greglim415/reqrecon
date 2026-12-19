@@ -78,6 +78,11 @@ def main() -> None:
     elif a.cmd == "drafts":
         sources = load_sources(a.folder)
         tickets, conflicts = parse_reply(Path(a.reply).read_text(encoding="utf-8"), sources)
+        out = Path(a.out)
+        if out.exists():  # never silently lose your edits
+            backup = out.with_name(out.stem + ".previous.md")
+            out.replace(backup)
+            print(f"Moved the old {out.name} to {backup.name}.")
         Path(a.out).write_text(render(tickets, conflicts, sources, cfg.get("labels", [])), encoding="utf-8")
         low = sum(t.get("confidence") == "low" for t in tickets)
         print(f"Wrote {a.out}: {len(tickets)} drafts ({low} low confidence), {len(conflicts)} conflicts.")
