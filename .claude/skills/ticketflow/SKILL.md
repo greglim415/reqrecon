@@ -105,7 +105,8 @@ to read, e.g. `/ticketflow draft expense approvals, see RES-42`.
    - Where a source is vague ("fast", "lots of users"), ask for a number in open questions
      instead of inventing one.
    - Skip what an existing ticket already covers.
-   - **`epic`:** if one Jira source is an epic in `project` and is clearly the parent of this work,
+   - **`epic`:** if the user named an epic for the tickets ("put them under MYTEAM-7"), use it.
+     Otherwise, if one Jira source is an epic in `project` and is clearly the parent of this work,
      put its key on every ticket. Otherwise leave `epic` empty: the user picks one at review.
 7. **Verify:** `python -m ticketflow verify .ticketflow/sources`. It checks every citation and
    fills in its `text` from the real file.

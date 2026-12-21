@@ -122,12 +122,23 @@ It collects them into `.ticketflow\sources\` (rebuilt each run), along with a ch
 `reference_code` and a scan of `team_code`. The scan, `team-code.md`, shows what your code already
 has for the work, and is worth reading yourself.
 
-You can narrow it down or point it at Jira items yourself:
+To narrow it down to one topic:
 
 ```
 /ticketflow draft expense approvals
-/ticketflow draft expense approvals, see RES-42
 ```
+
+**To use a specific Jira ticket** (an epic, BLI or any other item), put its key in the command.
+Claude reads it, and the items it links to, as sources:
+
+```
+/ticketflow draft RES-42
+/ticketflow draft expense approvals, see RES-42 and RES-50
+```
+
+Claude also reads any Jira key your files mention. Naming a key makes it a source, not the epic
+the new tickets go under. For that, add it: `/ticketflow draft RES-42, put the tickets under
+MYTEAM-7`, or set `epic` when you review.
 
 If the folder holds several separate pieces of work and you gave no topic, Claude asks which to
 draft. When it's done, it tells you which files and Jira items it used and which files it skipped:
