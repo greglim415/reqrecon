@@ -14,12 +14,13 @@ Author: ticketflow
 Date: <today, yyyy-mm-dd>
 
 ## Claims
-| Claim (quoted from the item) | Supported, Contradicted, Not in code, Unverifiable or Vague | `path:line` |
-
-## Code excerpts
-<for each piece of evidence: `path:line`, then the lines copied exactly in a code block>
+| Claim (as the item puts it) | Supported, Contradicted, Not in code, Unverifiable or Vague | `path:lines` |
 ```
 
+Point at code as `path:lines`, e.g. `src/model/train.py:40-52`, with the path inside
+`reference_code`. Never copy code into the report: tickets cite the code itself (root
+`reference_code`), and `verify` reads it from the real files.
+
 **How to weigh it:** the code is what's true today. A claim marked Not in code or Contradicted
-must never become a ticket as if it were true: put it in open questions. The code excerpts can be
-quoted like any other source.
+must never become a ticket as if it were true: put it in open questions, and cite the code that
+shows it.

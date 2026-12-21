@@ -13,15 +13,17 @@ Kind: team-code
 Author: ticketflow
 Date: <today, yyyy-mm-dd>
 
-## Already exists      (requirement, then where: `path:line`)
-## Partly exists       (what's there, what's missing, `path:line`)
+## Already exists      (requirement, then where: `path:lines`)
+## Partly exists       (what's there, what's missing, `path:lines`)
 ## Doesn't exist yet   (requirement, and the module it would most likely go in)
 ## Risks               (code the tickets will touch that looks fragile, untested or shared)
-## Code excerpts       (`path:line`, then the lines copied exactly in a code block)
 ```
 
-Only list paths you actually opened. The user will read this file too: mention its highlights.
+Point at code as `path:lines`, e.g. `src/approvals/log.py:12-20`, with the path inside
+`team_code`. Never copy code into the report: tickets cite the code itself (root `team_code`),
+and `verify` reads it from the real files. Only list paths you actually opened. The user will read
+this file too: mention its highlights.
 
 **How to weigh it:** don't draft tickets for what already exists. For something partly built,
 write the ticket as "extend X", not "build X". When a ticket names files or modules, use only paths
-from this scan.
+from this scan, and cite the code it's about.

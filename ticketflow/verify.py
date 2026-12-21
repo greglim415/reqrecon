@@ -1,63 +1,70 @@
-"""Check the sources each ticket in drafts.md cites, and mark the problems in drafts.md.
+"""Check every citation in drafts.json and fill in the text it cites.
 
-Every ticket needs at least one citation in its `### Sources` section, written as:
-
-    - email-legal.txt: "all Atlas data must be stored and processed in the EU region only"
-
-The file must exist in the sources folder, and the quote must appear in it word for word
-(differences in spacing, capitals and curly quotes don't count). A failing citation gets a note at
-the end of its line, e.g. `(CHECK: quote not found in the file)`; each run clears the old notes
-first.
+A citation names a file and a range of lines. verify reads those lines from the real file and
+writes them into the citation's `text`, so the text you review is always the real thing, never a
+copy Claude typed. A citation that can't be read gets a `problem` instead. Code is cited straight
+from the codebases in config.json, so code is checked against the code itself.
 """
 from __future__ import annotations
 
-import re
 from pathlib import Path
+from typing import Iterator
 
-from .sources import load_sources
+from .drafts import Citation, Drafts
 
-TICKET = re.compile(r"^## \[[^\]]*\] .*$", re.MULTILINE)                 # e.g. "## [ ] Story: Log approvals"
-SOURCES = re.compile(r"^### Sources[ \t]*\n(.*?)(?=^##|\Z)", re.MULTILINE | re.DOTALL)
-CITATION = re.compile(r'-\s+(?P<file>[^:]+?):\s+["\u201c](?P<quote>.+)["\u201d]')  # straight or curly quotes
-NOTE = re.compile(r" \(CHECK: [^)]*\)$", re.MULTILINE)
-PLAIN = str.maketrans("\u2018\u2019\u201c\u201d\u2013\u2014", "''\"\"--")  # curly quotes, dashes
+MAX_LINES = 30  # longer citations are hard to review
 
 
-def normalize(text: str) -> str:
-    return " ".join(text.translate(PLAIN).lower().split())
+def roots(folder: Path, config: dict) -> dict[str, Path]:
+    """The places a citation can point into: the sources folder, and each codebase that's set."""
+    found = {"sources": folder}
+    for key in ("team_code", "reference_code"):
+        if config.get(key):
+            found[key] = Path(config[key])
+    return found
 
 
-def check_citation(line: str, sources: dict[str, str]) -> dict | None:
-    """What's wrong with one citation line, or None if it checks out."""
-    citation = CITATION.fullmatch(line)
-    if not citation:
-        return {"file": "", "quote": "", "problem": 'can\'t read this line: write it as - <file>: "<quote>"'}
-    file, quote = citation["file"], citation["quote"]
-    if file not in sources:
-        return {"file": file, "quote": quote, "problem": "no such file in the sources folder"}
-    if normalize(quote) not in normalize(sources[file]):
-        return {"file": file, "quote": quote, "problem": "quote not found in the file"}
-    return None
+def check(citation: Citation, roots: dict[str, Path]) -> str:
+    """Fill in the citation's text from the real file. Returns what's wrong, or ""."""
+    citation.text = []
+    if citation.root not in roots:
+        return f"root should be one of {', '.join(roots)}, not {citation.root!r}"
+    root = roots[citation.root].resolve()
+    path = (root / citation.file).resolve()
+    if not path.is_relative_to(root):
+        return f"the file is outside {citation.root}"
+    if not path.is_file():
+        return f"no such file in {citation.root}"
+    lines = path.read_text(encoding="utf-8-sig", errors="replace").splitlines()
+    first, _, last = citation.lines.partition("-")   # "12-20" -> 12, 20; "7" -> 7, 7
+    first, last = int(first), int(last or first)
+    if not 1 <= first <= last <= len(lines):
+        return f"lines {citation.lines} aren't in the file, which has {len(lines)} lines"
+    if last - first + 1 > MAX_LINES:
+        return f"cite at most {MAX_LINES} lines at a time"
+    citation.text = lines[first - 1:last]
+    return ""
 
 
-def verify(drafts: Path, folder: Path) -> list[dict]:
-    """Check every ticket's citations, mark the failing ones in drafts.md, and return the problems."""
-    sources = {source.path: source.text for source in load_sources(folder)}
-    text = NOTE.sub("", drafts.read_text(encoding="utf-8"))  # clear the notes from the last run
-    problems, bad_lines = [], {}
-    tickets = TICKET.split(text)[1:]  # the text of each ticket, below its "## [ ]" line
-    for n, ticket in enumerate(tickets, start=1):
-        section = SOURCES.search(ticket)
-        citations = [line.strip() for line in (section[1] if section else "").splitlines() if line.strip()]
-        if not citations:
-            problems.append({"ticket": n, "file": "", "quote": "", "problem": "cites no sources"})
-        for line in citations:
-            problem = check_citation(line, sources)
-            if problem:
-                problems.append({"ticket": n, **problem})
-                bad_lines[line] = problem["problem"]
+def citations(drafts: Drafts) -> Iterator[tuple[str, Citation]]:
+    """Every citation, with a name for where it is, e.g. 'Ticket 2 "Log approvals"'."""
+    for n, conflict in enumerate(drafts.conflicts, start=1):
+        for citation in conflict.sources:
+            yield f"Conflict {n}", citation
+    for n, ticket in enumerate(drafts.tickets, start=1):
+        for citation in ticket.sources:
+            yield f'Ticket {n} "{ticket.summary}"', citation
 
-    marked = [f"{line} (CHECK: {bad_lines[line.strip()]})" if line.strip() in bad_lines else line
-              for line in text.splitlines()]
-    drafts.write_text("\n".join(marked) + "\n", encoding="utf-8")
+
+def verify(drafts_file: Path, folder: Path, config: dict) -> list[str]:
+    """Load drafts.json (raises pydantic.ValidationError if it's malformed), check and fill in
+    every citation, save it, and return one line per problem."""
+    drafts = Drafts.model_validate_json(drafts_file.read_text(encoding="utf-8-sig"))
+    places = roots(folder, config)
+    problems = []
+    for where, citation in citations(drafts):
+        citation.problem = check(citation, places)
+        if citation.problem:
+            problems.append(f"{where}: {citation.root}/{citation.file}: {citation.problem}")
+    drafts_file.write_text(drafts.model_dump_json(indent=2) + "\n", encoding="utf-8")
     return problems

@@ -1,18 +1,22 @@
 """python -m ticketflow sources <sources folder>    list the sources and any problems in their headers
-python -m ticketflow verify <sources folder>     check the citations in drafts.md and mark problems
+python -m ticketflow verify <sources folder>     check every citation in drafts.json and fill in its text
 
 The /ticketflow skill runs `sources` before drafting, and `verify` after drafting and before
 creating tickets.
 """
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
+
+from pydantic import ValidationError
 
 from .sources import load_sources
 from .verify import verify
 
-DRAFTS_FILE = Path("drafts.md")
+CONFIG_FILE = Path("config.json")
+DRAFTS_FILE = Path("drafts.json")
 
 
 def list_sources(folder: Path) -> None:
@@ -25,13 +29,18 @@ def list_sources(folder: Path) -> None:
 
 
 def check_drafts(folder: Path) -> None:
-    problems = verify(DRAFTS_FILE, folder)
-    for p in problems:
-        where = f"{p['file']}: " if p["file"] else ""
-        print(f"Ticket {p['ticket']}: {where}{p['problem']}")
+    # utf-8-sig: files edited in Notepad can start with a byte-order mark
+    config = json.loads(CONFIG_FILE.read_text(encoding="utf-8-sig")) if CONFIG_FILE.exists() else {}
+    try:
+        problems = verify(DRAFTS_FILE, folder, config)
+    except ValidationError as error:
+        lines = [f"  {'.'.join(map(str, e['loc'])) or '(file)'}: {e['msg']}" for e in error.errors()]
+        sys.exit("\n".join([f"{DRAFTS_FILE} isn't in the right shape (nothing was changed):"] + lines))
+    for problem in problems:
+        print(problem)
     if problems:
-        sys.exit(f"{len(problems)} problem(s), marked (CHECK: ...) in {DRAFTS_FILE}.")
-    print(f"Every citation in {DRAFTS_FILE} checks out.")
+        sys.exit(f"{len(problems)} problem(s), also written into each citation's \"problem\" in {DRAFTS_FILE}.")
+    print(f"Every citation in {DRAFTS_FILE} checks out; their text is filled in.")
 
 
 def main() -> None:

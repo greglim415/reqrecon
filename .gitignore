@@ -6,6 +6,7 @@ config.json
 prompt.md
 reply.md
 drafts*.md
+drafts*.json
 tickets.csv
 runs/
 .ticketflow/

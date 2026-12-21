@@ -8,5 +8,5 @@ Keep each one short and specific: what went wrong, and what to do instead. Remov
 no longer applies.
 
 <!-- For example:
-- Messages: quote one message at a time. Never join two messages into one quote.
+- Messages: cite the line that makes the decision, not the whole thread.
 -->

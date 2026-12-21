@@ -5,7 +5,7 @@ Turn epics and BLIs into Jira tickets for your team, and catch mistakes in them 
 - **Check:** compares an epic or BLI with the code it talks about, and flags claims that are wrong,
   made up or vague.
 - **Draft:** breaks it down into tickets, using messages, emails, documents and code as sources.
-  Every ticket quotes its sources, and every quote is checked against them.
+  Every ticket cites the exact lines it's based on, and you see the real text of each one.
 - **Create:** after you review and tick the drafts, creates them in Jira.
 
 You run it from Claude Code, which reaches Jira through your MCP connection. Nothing goes to Jira
@@ -13,7 +13,7 @@ until you have ticked it and confirmed.
 
 ```
 epic / BLI ──check──> verdict: what's wrong with it
-           ──draft──> drafts.md ──(you edit and tick)──> create ──> tickets in Jira
+           ──draft──> drafts.json ──(you edit and mark)──> create ──> tickets in Jira
               ▲
    messages, emails, documents, code
 ```
@@ -22,7 +22,7 @@ epic / BLI ──check──> verdict: what's wrong with it
 
 ## 1. Setup (once, about 10 minutes)
 
-You need Python 3.9+ and Claude Code. ticketflow reaches Jira **only** through Claude Code's Jira
+You need Python 3.10+ and Claude Code. ticketflow reaches Jira **only** through Claude Code's Jira
 MCP connection: there are no Jira tokens or URLs in this repo.
 
 1. **Connect Claude Code to Jira** (skip this if it's already connected).
@@ -48,12 +48,17 @@ MCP connection: there are no Jira tokens or URLs in this repo.
 
      Keep the token out of this repo.
 
-2. **Get the code:**
+2. **Get the code and install what it needs** (into a virtual env in the repo, which the skill
+   uses automatically):
 
    ```powershell
    git clone https://github.com/greglim415/ticketflow.git
    cd ticketflow
+   python -m venv venv
+   venv\Scripts\python -m pip install -r requirements.txt
    ```
+
+   On macOS or Linux, use `venv/bin/python` instead.
 
 3. **Create your config.** Copy `config.example.json` to `config.json` and fill it in. Use double
    backslashes in paths, e.g. `"C:\\code\\my-team-repo"`, and leave a path `""` to skip that source.
@@ -111,7 +116,8 @@ Date: 2026-02-10
 
 - `Kind` is `message`, `email` or `document`.
 - Use `yyyy-mm-dd` dates: when sources disagree, the newest one wins.
-- Name files clearly (`email-legal.txt`, `chat-scope.txt`): tickets cite them by file name.
+- Name files clearly (`email-legal.txt`, `chat-scope.txt`): tickets cite them by file name and
+  line number.
 - Only add what's relevant. Five good sources beat thirty noisy ones.
 
 ### Step 3: Draft
@@ -124,40 +130,49 @@ Claude collects every source into `.ticketflow\RES-42\sources\` (rebuilt each ru
 Jira item, a check of `reference_code` and a scan of `team_code`. The scan, `team-code-RES-42.md`,
 shows what your code already has for the item, and is worth reading yourself.
 
-Then it writes `drafts.md`, and checks every quote in it against the sources with
-`python -m ticketflow verify`.
+Then it writes `drafts.json`. Each ticket cites its sources by file and line numbers, never by
+copying text. `python -m ticketflow verify` then checks every citation and fills in the real text
+of those lines from the files themselves, so what you read is always the source, never a copy.
+Code is cited straight from your codebases, so it's checked against the real code.
 
-### Step 4: Review drafts.md
+### Step 4: Review drafts.json
 
 This is the important step. Each ticket looks like this:
 
-```
-## [ ] Story: Log every approval for audit
-Epic: RES-42
-Labels: ticketflow
-Confidence: high
-
-### Description
-As an auditor, I want every approval logged, so that approvals can be verified.
-
-### Acceptance criteria
-- Given an approval, then the approver, time and amount are stored
-
-### Open questions
-- How do external auditors without corporate accounts get access?
-
-### Sources
-- email-kickoff.txt: "Every approval must be logged with who approved, when, and the amount"
+```json
+{
+  "create": false,
+  "created": "",
+  "type": "Story",
+  "summary": "Log every approval for audit",
+  "epic": "RES-42",
+  "labels": ["ticketflow"],
+  "confidence": "high",
+  "description": "As an auditor, I want every approval logged, so that approvals can be verified.",
+  "acceptance_criteria": ["Given an approval, then the approver, time and amount are stored"],
+  "open_questions": ["How do external auditors without corporate accounts get access?"],
+  "sources": [
+    {
+      "root": "sources",
+      "file": "email-kickoff.txt",
+      "lines": "9",
+      "text": ["- Every approval must be logged with who approved, when, and the amount, for audit."],
+      "problem": ""
+    }
+  ]
+}
 ```
 
 Go through it in this order:
 
-1. **Conflicts at the top of the file:** resolve them, or send them to the stakeholders.
-2. **`Confidence: low` tickets, and citations marked `(CHECK: ...)`:** fix them or delete them.
-3. **Each ticket:** right size? Testable acceptance criteria? Edit anything freely.
-4. **The `Epic:` line:** if Jira may refuse the link (e.g. the item is in another team's project),
-   put your own team's epic there, or leave it empty.
-5. **Tick the ones you want:** change `[ ]` to `[x]`.
+1. **`conflicts` at the top of the file:** resolve them, or send them to the stakeholders.
+2. **Low-confidence tickets, and any citation with a `problem`:** fix them or delete them.
+3. **Each ticket:** right size? Testable acceptance criteria? Does each source's `text` really
+   back it up? Edit anything freely, as long as the file stays valid JSON. To cite something
+   else, change `file` and `lines`; `text` is refilled on the next check.
+4. **`epic`:** if Jira may refuse the link (e.g. the item is in another team's project), put your
+   own team's epic there, or leave it empty.
+5. **Mark the ones you want:** set `"create": true`.
 
 ### Step 5: Create
 
@@ -165,24 +180,24 @@ Go through it in this order:
 /ticketflow create
 ```
 
-Claude checks the quotes again (your edits can break them), lists the ticked tickets and asks you
-to confirm, then creates them. Each `[x]` becomes `[created MYTEAM-123]`, so running it again never
-creates duplicates.
+Claude checks the file again (your edits can break it), lists the marked tickets and asks you to
+confirm, then creates them. Each created ticket gets its key in `"created"`, so running it again
+never creates duplicates.
 
 ---
 
 ## 3. When requirements change
 
 Add the new message or email to the item's folder and run the draft again. Your previous
-`drafts.md` is kept as `drafts.previous.md`. Claude skips tickets that already exist under the
-item; if you created tickets with an empty `Epic:` line, tell Claude which ones exist.
+`drafts.json` is kept as `drafts.previous.json`. Claude skips tickets that already exist under the
+item; if you created tickets with an empty `epic`, tell Claude which ones exist.
 
 ## 4. Making it better over time
 
-- **Lessons:** when the quote check keeps catching the same kind of mistake, Claude proposes a
+- **Lessons:** when the citation check keeps catching the same kind of mistake, Claude proposes a
   lesson for `.claude/skills/ticketflow/lessons.md`. It's only added if you approve, and Claude
   reads it before every draft.
-- **Notice what you edit most** in `drafts.md` (e.g. "tickets are too big") and add a rule for it
+- **Notice what you edit most** in `drafts.json` (e.g. "tickets are too big") and add a rule for it
   to `team_context` in `config.json`.
 - **Add a kind of source:** write a file in `.claude/skills/ticketflow/source-types/`, e.g.
   `meeting-notes.md`, saying what it is, how to collect it and how to weigh it. Copy an existing
@@ -196,13 +211,15 @@ item; if you created tickets with an empty `Epic:` line, tell Claude which ones 
 | Claude can't read a ticket | Your Jira account may not have access to that project. Open it in the browser to check. |
 | A source has header problems | Run `python -m ticketflow sources .ticketflow\RES-42\sources`: it lists each file's problems. |
 | Jira says a field is required | Add it to `extra_fields` in `config.json`, e.g. `{"components": [{"name": "Backend"}]}` |
-| Linking to the epic fails | Set the `Epic:` line in `drafts.md` to your own epic, or leave it empty. Check `epic_link_field`. |
-| Every ticket is low confidence | The item is too thin to quote. Add messages, emails or documents to its folder. |
+| `drafts.json` isn't in the right shape | `verify` lists each mistake with where it is, e.g. `tickets.0.confidence: Field required`. Usually a typo or a missing comma from an edit. |
+| `No module named 'pydantic'` | The requirements aren't installed in the Python that ran it. Run `venv\Scripts\python -m pip install -r requirements.txt`. |
+| Linking to the epic fails | Set the ticket's `epic` in `drafts.json` to your own epic, or leave it empty. Check `epic_link_field`. |
+| Every ticket is low confidence | The item is too thin to cite. Add messages, emails or documents to its folder. |
 
 ## 6. Data rules
 
 - Only use AI tools and a Jira MCP server your company has approved for this data.
-- `config.json`, `drafts*.md`, `.ticketflow/` and `other-sources/` stay out of git.
+- `config.json`, `drafts*.json`, `.ticketflow/` and `other-sources/` stay out of git.
 
 ## What's in the repo
 
@@ -212,5 +229,7 @@ item; if you created tickets with an empty `Epic:` line, tell Claude which ones 
 | `.claude/skills/ticketflow/source-types/` | One file per kind of source: what it is, how to collect it, how to weigh it |
 | `.claude/skills/ticketflow/lessons.md` | Lessons from past runs, read before every draft |
 | `ticketflow/sources.py` | Reads source files and checks their headers |
-| `ticketflow/verify.py` | Checks every quote in `drafts.md` against its source |
+| `ticketflow/drafts.py` | The shape of `drafts.json`; anything malformed is rejected |
+| `ticketflow/verify.py` | Checks every citation in `drafts.json` and fills in the real text it cites |
+| `requirements.txt` | What to install: Pydantic |
 | `examples/atlas/` | A small made-up project to try things on |
