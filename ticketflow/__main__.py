@@ -29,7 +29,6 @@ def list_sources(folder: Path) -> None:
 
 
 def check_drafts(folder: Path) -> None:
-    # utf-8-sig: files edited in Notepad can start with a byte-order mark
     config = json.loads(CONFIG_FILE.read_text(encoding="utf-8-sig")) if CONFIG_FILE.exists() else {}
     try:
         problems = verify(DRAFTS_FILE, folder, config)
