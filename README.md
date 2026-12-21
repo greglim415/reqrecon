@@ -67,7 +67,6 @@ MCP connection: there are no Jira tokens or URLs in this repo.
    |---|---|
    | `project` | Your team's Jira project key, where new tickets go, e.g. `"MYTEAM"` |
    | `labels` | Added to every ticket, so you can find them later, e.g. `["ticketflow"]` |
-   | `team_context` | Team size, sprint length, how you like tickets written. Claude follows it. |
    | `extra_fields` | Fields your project requires. Start with `{}` and add only when Jira asks. |
    | `epic_link_field` | `"parent"` on Jira Cloud. On Jira Data Center, the Epic Link field ID, e.g. `"customfield_10014"`. |
    | `team_code` | A clone of your team's codebase, the one the tickets will change. |
@@ -77,7 +76,10 @@ MCP connection: there are no Jira tokens or URLs in this repo.
    Claude only reads the codebases, never changes them. It pulls `team_code` before using it; pull
    `reference_code` yourself.
 
-4. **Do a test run** with a small, low-stakes item, and create only one ticket. It tells you
+4. **Describe your team** under "Our team" at the top of `.claude/skills/ticketflow/lessons.md`:
+   team size, sprint length, how you like tickets written. Claude reads it before every draft.
+
+5. **Do a test run** with a small, low-stakes item, and create only one ticket. It tells you
    whether epic linking and required fields work in your Jira.
 
 ---
@@ -182,7 +184,8 @@ Go through it in this order:
 
 Claude checks the file again (your edits can break it), lists the marked tickets and asks you to
 confirm, then creates them. Each created ticket gets its key in `"created"`, so running it again
-never creates duplicates.
+never creates duplicates. Finally it looks at what you changed in the drafts and may propose a
+lesson (see section 4).
 
 ---
 
@@ -194,11 +197,10 @@ item; if you created tickets with an empty `epic`, tell Claude which ones exist.
 
 ## 4. Making it better over time
 
-- **Lessons:** when the citation check keeps catching the same kind of mistake, Claude proposes a
-  lesson for `.claude/skills/ticketflow/lessons.md`. It's only added if you approve, and Claude
-  reads it before every draft.
-- **Notice what you edit most** in `drafts.json` (e.g. "tickets are too big") and add a rule for it
-  to `team_context` in `config.json`.
+- **Lessons from your edits:** after creating tickets, Claude compares your edited `drafts.json`
+  with the version it handed you. If you keep making the same kind of change (e.g. splitting big
+  tickets), it proposes a one-line lesson for `.claude/skills/ticketflow/lessons.md`. It's only
+  added if you approve, and Claude reads the file before every draft. You can edit it yourself too.
 - **Add a kind of source:** write a file in `.claude/skills/ticketflow/source-types/`, e.g.
   `meeting-notes.md`, saying what it is, how to collect it and how to weigh it. Copy an existing
   one to start. Its file name becomes a `Kind:`.
@@ -227,7 +229,7 @@ item; if you created tickets with an empty `epic`, tell Claude which ones exist.
 |---|---|
 | `.claude/skills/ticketflow/SKILL.md` | The steps Claude follows for check, draft and create |
 | `.claude/skills/ticketflow/source-types/` | One file per kind of source: what it is, how to collect it, how to weigh it |
-| `.claude/skills/ticketflow/lessons.md` | Lessons from past runs, read before every draft |
+| `.claude/skills/ticketflow/lessons.md` | Lessons from your edits to past drafts, read before every draft |
 | `ticketflow/drafts.py` | The shape of `drafts.json`; anything malformed is rejected |
 | `ticketflow/verify.py` | Checks every citation in `drafts.json` and fills in the real text it cites |
 | `requirements.txt` | What to install: Pydantic |

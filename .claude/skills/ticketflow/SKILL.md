@@ -46,8 +46,8 @@ Checks an epic or BLI against the code it talks about, before anyone plans work 
    files in `source-types/`), `Author:` and `Date:` (yyyy-mm-dd) lines, then a blank line. If a
    user's file doesn't, tell the user and ask whether to continue. Fix files you wrote yourself.
 4. **Read everything you need:** every file in the sources folder; every file in `source-types/`
-   (the "How to weigh it" parts); `lessons.md`; `team_context` from `config.json`; and the tickets
-   that already exist under the item (JQL `parent = <KEY>` or `"Epic Link" = <KEY>`, and its issue
+   (the "How to weigh it" parts); `lessons.md` (the team and how they want tickets written); and
+   the tickets that already exist under the item (JQL `parent = <KEY>` or `"Epic Link" = <KEY>`, and its issue
    links), so you don't draft them again.
 5. **Write `drafts.json`.** If it already exists, rename it to `drafts.previous.json` first. Its
    exact shape is defined in `ticketflow/drafts.py`: read it. For example:
@@ -95,19 +95,16 @@ Checks an epic or BLI against the code it talks about, before anyone plans work 
    fills in its `text` from the real file.
    - If `drafts.json` isn't in the right shape, it lists what's wrong and changes nothing: fix it
      and run it again.
-   - Before fixing anything else, note the problems it found. Fix each citation by looking up the
-     right lines. If nothing in the sources supports the ticket, remove that citation, set
-     `"confidence": "low"` and add an open question.
+   - Fix each citation with a `problem` by looking up the right lines. If nothing in the sources
+     supports the ticket, remove that citation, set `"confidence": "low"` and add an open question.
    - Then read each citation's `text` and check that it really supports what the ticket says.
      Fix any that doesn't.
    - Run `verify` again until it's clean, at most three times.
-7. **Lessons:** if step 6 found problems that show a pattern (the same kind of mistake more than
-   once, or one that's likely to happen again), propose one short lesson for `lessons.md`: what
-   went wrong and what to do instead. Add it only if the user approves.
-8. **Hand over.** Tell the user: the conflicts, how many tickets you drafted, which are low
-   confidence, and the highlights of the team-code report. Then stop: they edit `drafts.json`, set
-   `"create": true` on the tickets they want, and run `/ticketflow create`. Never set `create`
-   yourself.
+7. **Hand over.** Copy `drafts.json` to `drafts.original.json` (replacing any old copy): it's your
+   version, which create compares with the user's edits. Then tell the user: the conflicts, how
+   many tickets you drafted, which are low confidence, and the highlights of the team-code report.
+   Then stop: they edit `drafts.json`, set `"create": true` on the tickets they want, and run
+   `/ticketflow create`. Never set `create` yourself.
 
 ## Mode 3: create  (`/ticketflow create`)
 
@@ -130,7 +127,18 @@ Checks an epic or BLI against the code it talks about, before anyone plans work 
      `drafts.json`, so a retry never creates it twice. Keep the file valid JSON.
 5. If a create fails (often a required field), stop and show the error. Don't guess field values:
    ask the user, and suggest adding the field to `extra_fields` in `config.json`.
-6. Finish with the list of created keys.
+6. Give the list of created keys.
+7. **Lessons from the user's edits.** Compare `drafts.json` with `drafts.original.json` (skip this
+   if it's missing). Look at what the user changed: tickets deleted, split, merged or not marked to
+   create; changed types, confidence or epics; rewritten summaries, descriptions or acceptance
+   criteria; open questions or citations added or removed. Ignore `create`, `created`, `text` and
+   `problem`, which are filled in along the way.
+   - If an edit shows a pattern (the same kind of change on two or more tickets, or one that's
+     clearly going to recur), propose at most two one-line lessons for the "Learned from edits"
+     section of `lessons.md`: what to do differently when drafting. Prefer rewording an existing
+     lesson to adding a near-duplicate.
+   - Add each one only as the user approves or rewords it. If there's no pattern, say so and add
+     nothing.
 
 ## Rules
 
