@@ -7,7 +7,5 @@
 
   "team_code": "C:\\code\\my-team-repo",
   "reference_code": "C:\\code\\reference-repo",
-  "adr_repo": "C:\\code\\adr-repo",
-  "adr_path": "docs/adr",
   "other_sources": "other-sources"
 }

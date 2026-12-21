@@ -13,5 +13,4 @@ Subject: <subject, optional>
 ```
 
 **How to weigh it:** one person's view or requirement. A newer email can update an older source
-on the same point. An email that goes against a decided ADR or a requirement document is a
-conflict.
+on the same point. An email that goes against a requirement document is a conflict.

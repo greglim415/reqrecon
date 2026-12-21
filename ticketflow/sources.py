@@ -1,5 +1,5 @@
-"""Source files: the Jira items, emails, chat, ADRs, PR discussions and code reports that
-tickets are drafted from. One .md or .txt file per source, starting with a header:
+"""Source files: the Jira items, messages, emails, documents and code reports that tickets
+are drafted from. One .md or .txt file per source, starting with a header:
 
     Kind: email
     Author: Priya Raman
@@ -10,7 +10,7 @@ tickets are drafted from. One .md or .txt file per source, starting with a heade
 The header is the `Key: value` lines before the first blank line. Tickets cite a source by its
 path inside the sources folder.
 
-The kinds are the files in SOURCE_TYPES: adr.md means `Kind: adr`. Each one tells Claude how to
+The kinds are the files in SOURCE_TYPES: email.md means `Kind: email`. Each one tells Claude how to
 collect and weigh that kind of source, so adding a file there adds a kind.
 """
 from __future__ import annotations
