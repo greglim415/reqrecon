@@ -152,13 +152,13 @@ Only the other sources come from the user (emails, chat); read them, never write
 
 ## Mode 3: create  (`/ticketflow create`)
 
-1. Run `python -m ticketflow ticked drafts.md`. If it prints `[]`, tell the user nothing is ticked and stop.
+1. Run `python -m ticketflow ticked`. If it prints `[]`, tell the user nothing is ticked and stop.
 2. List the tickets (type, summary, epic) and ask the user to confirm before creating anything.
 3. For each ticket, after the user confirms: create it with the Jira MCP create-issue tool, using
    `project`, `type`, `summary`, `description` (Markdown), `labels` and `extra_fields`, and link it
    to `epic` (the `parent` field on Jira Cloud; the Epic Link field on Data Center, see
    `epic_link_field` in `config.json`). If the epic line is empty, don't link it.
-   Then immediately run `python -m ticketflow mark drafts.md <n> <NEW-KEY>`, so a retry never
+   Then immediately run `python -m ticketflow mark <n> <NEW-KEY>`, so a retry never
    creates it twice.
 4. If a create fails (often a required field), stop and show the error. Don't guess field values:
    ask the user, and suggest adding the field to `extra_fields` in `config.json`.
