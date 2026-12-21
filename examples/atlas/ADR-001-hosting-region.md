@@ -1,3 +1,8 @@
+Kind: adr
+Author: Ken Lim
+Date: 2026-02-10
+Status: accepted
+
 # ADR-001: Host Atlas in a single Singapore region
 
 - Status: Accepted

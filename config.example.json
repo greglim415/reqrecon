@@ -6,7 +6,7 @@
   "team_context": "Team of 5 (3 backend, 1 frontend, 1 QA), two-week sprints. Write stories as 'As a <role>, I want <goal>, so that <reason>'. Acceptance criteria in Given/When/Then.",
 
   "team_code": "C:\\code\\my-team-repo",
-  "research_code": "C:\\code\\research-repo",
+  "reference_code": "C:\\code\\reference-repo",
   "adr_repo": "C:\\code\\adr-repo",
   "adr_path": "docs/adr",
   "other_sources": "other-sources"

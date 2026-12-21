@@ -1,3 +1,8 @@
+Kind: adr
+Author: Ken Lim, Sara Ng
+Date: 2026-02-17
+Status: accepted
+
 # ADR-002: Corporate SSO is the only way to sign in
 
 - Status: Accepted
