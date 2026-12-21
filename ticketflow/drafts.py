@@ -44,6 +44,6 @@ class Conflict(Strict):
 
 
 class Drafts(Strict):
-    item: str                      # the Jira key of the epic or BLI, e.g. RES-42
+    topic: str = ""                # what the drafts are about, e.g. "expense approvals"
     conflicts: list[Conflict] = []
     tickets: list[Ticket]

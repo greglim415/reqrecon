@@ -1,8 +1,8 @@
 # Email
 
-**What it is:** an email about the item.
+**What it is:** an email about the work.
 
-**How to collect it:** the user saves it in `<other_sources>/<KEY>/`, one file per email or
+**How to collect it:** the user saves it anywhere in `<other_sources>`, one file per email or
 thread, with the text pasted in exactly as written, under this header:
 
 ```

@@ -3,7 +3,7 @@
 **What it is:** a requirement document, spec, PRD or meeting notes: anything longer and more
 formal than a message or an email.
 
-**How to collect it:** the user saves it in `<other_sources>/<KEY>/` as a `.md` or `.txt` file,
+**How to collect it:** the user saves it anywhere in `<other_sources>` as a `.md` or `.txt` file,
 with the text pasted in exactly as written, under this header:
 
 ```

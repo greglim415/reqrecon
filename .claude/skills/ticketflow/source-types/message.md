@@ -1,8 +1,8 @@
 # Message
 
-**What it is:** a chat thread or message about the item: Teams, Slack, or any other chat.
+**What it is:** a chat thread or message about the work: Teams, Slack, or any other chat.
 
-**How to collect it:** the user saves it in `<other_sources>/<KEY>/`, one file per thread, with
+**How to collect it:** the user saves it anywhere in `<other_sources>`, one file per thread, with
 the text pasted in exactly as written, under this header:
 
 ```
