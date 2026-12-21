@@ -1,7 +1,7 @@
 ---
 name: ticketflow
 description: Check epics and BLIs against the codebase, break them down into Jira tickets using ADRs, emails, chat and code as sources, let the user review them, then create the approved ones through the Jira MCP connection. Use when the user runs /ticketflow or asks to check, break down or create Jira tickets from requirements.
-argument-hint: "check <KEY ...> [--research-code <dir>]  |  draft <KEY ...> [--other-sources <folder>] [--research-code <dir>] [--adrs <repo clone>] [--adr-prs <n ...>] [--team-code <dir>] [--no-<option>]  |  create"
+argument-hint: "check <KEY ...>  |  draft <KEY ...>  |  create"
 ---
 
 # ticketflow
@@ -16,31 +16,31 @@ REST API, token or script instead. If there are no Jira tools, stop and tell the
 one (README, section 1, step 1: `claude mcp list`, then `/mcp` to sign in).
 If `config.json` is missing, tell the user to copy `config.example.json` and fill it in.
 
-**Settings:** every path option has a default in `config.json`. Run `python -m ticketflow config`
-at the start to see them and whether each path exists. A command-line option overrides the config;
-`--no-<option>` (e.g. `--no-adrs`) skips a configured one for this run.
+**Settings:** the commands take only Jira keys. Every path comes from `config.json`. Run
+`python -m ticketflow config` at the start to see them and whether each path exists.
 
-| Option | config.json key |
+| config.json key | What it is |
 |---|---|
-| `--research-code <dir>` | `research_code` |
-| `--team-code <dir>` | `team_code` |
-| `--adrs <repo clone>` | `adr_repo` |
-| `--adr-path <folder>` | `adr_path` (default `docs/adr`) |
-| `--other-sources <folder>` | `other_sources`: a base folder; the item's folder is `<other_sources>/<KEY>` |
-| `--adr-prs <n ...>` | none: PR numbers are per item |
+| `research_code` | the research team's codebase ("research code" below) |
+| `team_code` | your team's codebase ("team code" below) |
+| `adr_repo` | local clone of the ADR repository ("ADR repo" below) |
+| `adr_path` | ADR folder inside that repo ("ADR path" below, default `docs/adr`) |
+| `other_sources` | a base folder; each item's emails and chat are in `<other_sources>/<KEY>` |
 
-Below, "research code", "team code", "ADR repo" and "ADR path" mean the option if given, else the
-config value. If one is set but its folder is missing (the config command says MISSING), tell the
-user and continue without it.
+A path left empty (`""`) means that source is skipped. If one is set but its folder is missing (the
+config command says MISSING), tell the user and continue without it. If the user adds flags out of
+habit (e.g. `--research-code`), tell them the paths now live only in `config.json` and continue
+with the config. If the user asks in plain words to skip a source or use particular ADR PRs for
+this run, do that.
 
-## Mode 1: check  (`/ticketflow check <KEY ...> [--research-code <dir>]`)
+## Mode 1: check  (`/ticketflow check <KEY ...>`)
 
 Reviews epics or BLIs (often LLM-written by another team) against the research code. If no
-research code is set, stop and ask for it. For each key:
+research code is set, stop and tell the user to set `research_code` in `config.json`. For each key:
 
 1. Read the item through the Jira MCP tools: summary, description, acceptance criteria, comments.
    Save the text to `.ticketflow/items/<KEY>.md`.
-2. Run `python -m ticketflow names .ticketflow/items/<KEY>.md research` (or the `--research-code` folder). It lists the code names the
+2. Run `python -m ticketflow names .ticketflow/items/<KEY>.md research`. It lists the code names the
    item mentions that don't exist in the code, with a "did you mean" where one is close. Ignore
    misses that are just plain words or product names.
 3. Split the item into individual claims (what exists, what it does, what to build, numbers,
@@ -74,13 +74,12 @@ research code is set, stop and ask for it. For each key:
 6. Show the user the verdict and the worst problems. Offer to draft a polite comment for the item's
    authors, but never post comments or edit their item yourself.
 
-## Mode 2: draft  (`/ticketflow draft <KEY ...> [--other-sources <folder>] [--research-code <dir>] [--adrs <repo clone>] [--adr-path <folder>] [--adr-prs <n ...>] [--team-code <dir>] [--no-<option>]`)
+## Mode 2: draft  (`/ticketflow draft <KEY ...>`)
 
 Everything for this run is collected in one working folder, `<S>` below, rebuilt on every run.
 Only the other sources come from the user (emails, chat); read them, never write to them.
 
-1. Run `python -m ticketflow gather <KEY ...>`, adding `--other-sources <folder>` only if given on
-   the command line (otherwise it uses `<other_sources>/<KEY>` from config). It prints the sources
+1. Run `python -m ticketflow gather <KEY ...>`. It prints the sources
    folder `<S>` (`.ticketflow/<KEYS>/sources`) and copies the user's other sources into it.
 2. For each key, read the item through the Jira MCP tools (summary, description, reporter, created
    date, comments) and write it to `<S>/jira-<KEY>.md`, copying the text exactly:
@@ -101,16 +100,15 @@ Only the other sources come from the user (emails, chat); read them, never write
    `{"epics": [{"key": "", "summary": "", "description": ""}], "existing": [{"key": "", "summary": ""}]}`
 3. If there's an ADR repo (ADRs kept in a GitHub repository):
    - Check that `gh auth status` succeeds. If not, stop and point the user to the README setup.
-   - Run `git -C <repo clone> pull` to get the latest ADRs (read only; never commit or push there).
-   - List the ADRs in `<repo clone>/<adr-path>` (default `docs/adr`) with their titles, and pick the
+   - Run `git -C <ADR repo> pull` to get the latest ADRs (read only; never commit or push there).
+   - List the ADRs in `<ADR repo>/<ADR path>` with their titles, and pick the
      ones relevant to the items. These come from the branch the clone has checked out.
-   - PRs: use the numbers in `--adr-prs` if given. Otherwise look for open PRs and PRs into other
+   - PRs: use the numbers the user named in this conversation, if any. Otherwise look for open PRs and PRs into other
      branches that add or change ADRs, from inside the clone:
-     `gh pr list --state all --limit 200 --json number,title,state,baseRefName,files --jq '.[] | select(any(.files[]; .path | startswith("<adr-path>/"))) | "\(.number) \(.state) into \(.baseRefName): \(.title)"'`
+     `gh pr list --state all --limit 200 --json number,title,state,baseRefName,files --jq '.[] | select(any(.files[]; .path | startswith("<ADR path>/"))) | "\(.number) \(.state) into \(.baseRefName): \(.title)"'`
      and pick the ones relevant to the items, especially open PRs proposing new or changed ADRs.
    - Tell the user which ADRs and PR numbers you picked and why, one line each.
-   - Run `python -m ticketflow adrs <S> --only <part of each picked file name> --pr <picked PR numbers>`,
-     adding `--repo` / `--path` only if they were given on the command line.
+   - Run `python -m ticketflow adrs <S> --only <part of each picked file name> --pr <picked PR numbers>`.
      This copies the ADRs, the ADR versions in those PRs (labelled merged, open or closed) and the
      PR discussions, word for word. Never write ADR or PR text into the folder yourself.
    - An ADR version from a PR that is OPEN or CLOSED WITHOUT MERGING is a proposal, not a decision:
@@ -138,14 +136,14 @@ Only the other sources come from the user (emails, chat); read them, never write
    Only list paths you actually opened. This file is for the user too: mention its highlights.
 6. Run `python -m ticketflow sources <S>` and check that authors and dates look right. If any of
    the user's files are `undated` or have no author, tell the user before continuing.
-7. Run `python -m ticketflow prompt <S> --epics-json .ticketflow/epics.json --out .ticketflow/prompt.md`
+7. Run `python -m ticketflow prompt <S>` (reads `.ticketflow/epics.json`, writes `.ticketflow/prompt.md`)
 8. Read `.ticketflow/prompt.md` and answer it yourself, exactly as it asks: JSON only. Copy quotes
    character for character from the sources. Don't turn claims the check found "Not in code" or
    "Contradicted" into tickets as if they were true: put them in open questions. PR discussions
    often hold objections or conditions that never made it into the ADR text: treat an unresolved
    objection as a conflict. Save the JSON to `.ticketflow/reply.md`.
-9. Run `python -m ticketflow drafts <S> .ticketflow/reply.md --out drafts.md`. If you scanned the
-   team's codebase, also run `python -m ticketflow names drafts.md team` (or the `--team-code` folder) and fix any
+9. Run `python -m ticketflow drafts <S>` (reads `.ticketflow/reply.md`, writes `drafts.md`). If you
+   scanned the team's codebase, also run `python -m ticketflow names drafts.md team` and fix any
    file or function name in `drafts.md` that doesn't exist (unless the ticket creates it).
 10. Show the user a short summary: the conflicts at the top of `drafts.md`, how many tickets were
    drafted, and which are low confidence or have a quote that wasn't found. Then stop. Tell them to

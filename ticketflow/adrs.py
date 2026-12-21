@@ -101,7 +101,7 @@ def import_adrs(repo: str | Path, out: str | Path, adr_path: str, only: list[str
     repo, out = Path(repo), Path(out)
     adr_dir = repo / adr_path
     if not adr_dir.is_dir():
-        raise SystemExit(f"No folder {adr_dir}. Pass --path with the ADR folder inside the repo.")
+        raise SystemExit(f"No folder {adr_dir}. Set adr_path in config.json to the ADR folder inside the repo.")
     out.mkdir(parents=True, exist_ok=True)
     files = [] if pr_numbers and not only else [
         p for p in sorted(adr_dir.rglob("*.md")) if not SKIP.search(p.name)

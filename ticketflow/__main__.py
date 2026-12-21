@@ -2,15 +2,15 @@
 
 These are the helper commands the /ticketflow skill in Claude Code runs. Claude reads and
 creates Jira tickets through your Jira MCP connection; these commands never contact Jira.
-Paths left out on the command line come from config.json.
+Every path comes from config.json.
 
   config                                  show your settings and check the paths exist
-  gather  <KEY ...> [--other-sources F]   start a fresh sources folder for this run
+  gather  <KEY ...>                       start a fresh sources folder for this run
   sources <folder>                        show the source files that were loaded
-  adrs    <folder> [--repo R] [--pr N ..] copy ADRs + their PR discussions into a sources folder
-  names   <ticket file> <dir|research|team>  list code names in a ticket that don't exist in the code
-  prompt  <folder> --epics-json FILE      write the drafting prompt (epics fetched by Claude via MCP)
-  drafts  <folder> <reply file>           check the AI's reply and write drafts.md for review
+  adrs    <folder> [--only ..] [--pr N ..] copy ADRs + their PR discussions into a sources folder
+  names   <ticket file> <research|team>   list code names in a ticket that don't exist in the code
+  prompt  <folder>                        write .ticketflow/prompt.md from .ticketflow/epics.json
+  drafts  <folder>                        check .ticketflow/reply.md and write drafts.md for review
   ticked  drafts.md                       print the ticked tickets as JSON
   mark    drafts.md <n> <KEY>             record that ticket n was created as KEY
 """
@@ -35,27 +35,24 @@ def main() -> None:
     sub.add_parser("config")
     s = sub.add_parser("gather")
     s.add_argument("keys", nargs="+")
-    s.add_argument("--other-sources", help="your folder of emails and chat for this item "
-                                          "(default: <other_sources>/<KEY> from config.json)")
     sub.add_parser("sources").add_argument("folder")
     s = sub.add_parser("adrs")
     s.add_argument("folder", help="sources folder to write into")
-    s.add_argument("--repo", help="local clone of the ADR repository (default: adr_repo in config.json)")
-    s.add_argument("--path", help="ADR folder inside the repo (default: adr_path in config.json, else docs/adr)")
     s.add_argument("--only", nargs="*", default=[], help="only ADR files whose name contains one of these")
     s.add_argument("--no-prs", action="store_true", help="skip pull request discussions")
     s.add_argument("--pr", nargs="*", type=int, default=[],
                    help="these PR numbers too: any branch, open or closed, with the ADRs as they are in each PR")
     s = sub.add_parser("names")
     s.add_argument("ticket")
-    s.add_argument("code", help='a folder, or "research" / "team" for research_code / team_code in config.json')
+    s.add_argument("code", choices=["research", "team"], help="research_code or team_code in config.json")
     s = sub.add_parser("prompt")
     s.add_argument("folder")
-    s.add_argument("--epics-json", help='{"epics": [{"key","summary","description"}], "existing": [{"key","summary"}]}')
-    s.add_argument("--out", default="prompt.md")
+    s.add_argument("--epics-json", default=".ticketflow/epics.json",
+                   help='{"epics": [{"key","summary","description"}], "existing": [{"key","summary"}]}')
+    s.add_argument("--out", default=".ticketflow/prompt.md")
     s = sub.add_parser("drafts")
     s.add_argument("folder")
-    s.add_argument("reply")
+    s.add_argument("--reply", default=".ticketflow/reply.md")
     s.add_argument("--out", default="drafts.md")
     sub.add_parser("ticked").add_argument("drafts")
     s = sub.add_parser("mark")
@@ -69,20 +66,20 @@ def main() -> None:
     if a.cmd == "config":
         show_config(cfg, a.config)
     elif a.cmd == "gather":
-        gather(a.keys, a.other_sources, cfg.get("other_sources"))
+        gather(a.keys, cfg.get("other_sources"))
     elif a.cmd == "sources":
         for src in load_sources(a.folder):
             print(f"{src.id:>4}  {src.date or 'undated':10}  {src.author[:20]:20}  {src.file}")
     elif a.cmd == "adrs":
-        repo = a.repo or cfg.get("adr_repo") or exit("No ADR repo: pass --repo or set adr_repo in config.json.")
-        import_adrs(repo, a.folder, a.path or cfg.get("adr_path") or "docs/adr", a.only, not a.no_prs, a.pr)
+        repo = cfg.get("adr_repo") or exit("No ADR repo: set adr_repo in config.json.")
+        import_adrs(repo, a.folder, cfg.get("adr_path") or "docs/adr", a.only, not a.no_prs, a.pr)
     elif a.cmd == "names":
-        code = cfg.get(f"{a.code}_code") if a.code in ("research", "team") else a.code
+        code = cfg.get(f"{a.code}_code")
         if not code:
             raise SystemExit(f"{a.code}_code isn't set in config.json.")
         check_names(Path(a.ticket).read_text(encoding="utf-8"), code)
     elif a.cmd == "prompt":
-        data = json.loads(Path(a.epics_json).read_text(encoding="utf-8")) if a.epics_json else {}
+        data = json.loads(Path(a.epics_json).read_text(encoding="utf-8")) if Path(a.epics_json).exists() else {}
         text = build_prompt(load_sources(a.folder), data.get("epics", []), data.get("existing", []),
                             cfg.get("team_context", ""))
         Path(a.out).write_text(text, encoding="utf-8")
@@ -121,7 +118,7 @@ def show_config(cfg: dict, path: str) -> None:
     for key, what in PATHS.items():
         value = cfg.get(key) or ""
         if not value:
-            status = "not set: pass it on the command line when needed"
+            status = "not set: skipped"
         elif not Path(value).is_dir():
             status = "MISSING: folder doesn't exist"
         elif key != "other_sources" and not (Path(value) / ".git").exists():

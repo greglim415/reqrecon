@@ -44,22 +44,18 @@ def load_sources(folder: str | Path) -> list[Source]:
     return [Source(id=f"S{i}", **d) for i, d in enumerate(items, 1)]
 
 
-def gather(keys: list[str], other: str | None, base: str | None = None) -> Path:
+def gather(keys: list[str], base: str | None = None) -> Path:
     """Create a fresh working folder for this run, .ticketflow/<KEYS>/sources, and copy your
-    other sources (emails, chat) into it: from `other` if given, else from <base>/<KEY> for each
-    key (base = other_sources in config.json). Claude then adds the Jira items, ADRs and code
+    other sources (emails, chat) into it from <base>/<KEY> for each key (base = other_sources
+    in config.json). Claude then adds the Jira items, ADRs and code
     check. Your own folders are only read, never changed."""
     import shutil
 
     for key in keys:
         if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*-\d+", key):
             raise SystemExit(f"{key!r} doesn't look like a Jira key.")
-    if other and not Path(other).is_dir():
-        raise SystemExit(f"Other sources folder {other!r} doesn't exist.")
-    if other:
-        found = [(Path(other), "")]
-    else:  # per-item subfolders of the configured base folder; missing ones are fine
-        found = [(Path(base) / k, k if len(keys) > 1 else "") for k in keys if base and (Path(base) / k).is_dir()]
+    # per-item subfolders of the configured base folder; missing ones are fine
+    found = [(Path(base) / k, k if len(keys) > 1 else "") for k in keys if base and (Path(base) / k).is_dir()]
     folder = Path(".ticketflow") / "_".join(keys) / "sources"
     if folder.exists():
         shutil.rmtree(folder)  # rebuilt every run, so nothing stale is left behind

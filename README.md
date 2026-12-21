@@ -75,19 +75,19 @@ MCP connection: there are no Jira tokens or URLs in this repo.
    | `extra_fields` | Fields your project requires. Start with `{}` and add only when Jira asks. |
    | `epic_link_field` | `"parent"` on Jira Cloud. On Jira Data Center, the Epic Link field ID, e.g. `"customfield_10014"` (ask your Jira admin or Claude). |
 
-   Then the paths, so you don't have to type them every run (double backslashes in JSON, e.g.
-   `"C:\\code\\my-team-repo"`). Leave any of them `""` if you don't use it:
+   Then the paths. This is the only place they go: the commands themselves take just a Jira key.
+   Use double backslashes in JSON, e.g. `"C:\\code\\my-team-repo"`. Leave any of them `""` to skip
+   that source:
 
-   | Field | What to put | Same as |
-   |---|---|---|
-   | `team_code` | Your team's codebase. Scanned before drafting, so tickets skip what exists. | `--team-code` |
-   | `research_code` | The research team's codebase, to check their epics and BLIs against. | `--research-code` |
-   | `adr_repo` | The ADR repo. | `--adrs` |
-   | `adr_path` | The folder the ADRs are in, inside that repo. Default `docs/adr`. | `--adr-path` |
-   | `other_sources` | A folder with one subfolder of emails and chat per item, e.g. `other-sources` → `other-sources\RES-42\`. | `--other-sources` |
+   | Field | What to put |
+   |---|---|
+   | `team_code` | Your team's codebase. Scanned before drafting, so tickets skip what exists. |
+   | `research_code` | The research team's codebase, to check their epics and BLIs against. |
+   | `adr_repo` | The ADR repo. |
+   | `adr_path` | The folder the ADRs are in, inside that repo. Default `docs/adr`. |
+   | `other_sources` | A folder with one subfolder of emails and chat per item, e.g. `other-sources` → `other-sources\RES-42\`. |
 
-   An option on the command line always wins over the config. To skip a configured one for a single
-   run, say so, e.g. `/ticketflow draft RES-42 --no-adrs`.
+   To skip a source for a single run, just say so, e.g. *"/ticketflow draft RES-42, without the ADRs"*.
 
 4. **Clone the repos you'll use** to the paths you put in `config.json`:
    - **your team's codebase**, the one your team will change;
@@ -126,7 +126,7 @@ Start `claude` in the `reqrecon` folder, then:
 ```
 
 Claude reads RES-42 from Jira and checks every claim in it against the research code (`research_code`
-in `config.json`, or `--research-code <folder>`). It writes
+in `config.json`). It writes
 `.ticketflow/check-RES-42.md`, which starts with a verdict:
 
 | Verdict | What to do |
@@ -168,14 +168,8 @@ Date: 2026-02-10
 /ticketflow draft RES-42
 ```
 
-That uses everything set in `config.json`. Options, only when you need them:
-
-| Option | Does |
-|---|---|
-| `--adr-prs <n ...>` | Use these ADR pull requests, e.g. `--adr-prs 57 63`, whatever branch they target and whether merged, open or closed. Leave it out and Claude finds the relevant ones itself. |
-| `--other-sources <folder>` | Take emails and chat from this folder instead of `other-sources\RES-42`. |
-| `--team-code`, `--research-code`, `--adrs`, `--adr-path` | Use a different path than `config.json` for this run. |
-| `--no-adrs`, `--no-research-code`, `--no-team-code`, `--no-other-sources` | Skip that source for this run. |
+That uses everything set in `config.json`. Claude finds the relevant ADR pull requests itself; if
+you want particular ones, say so, e.g. *"/ticketflow draft RES-42, using ADR PRs 57 and 63"*.
 
 Claude collects everything into one working folder, `.ticketflow\RES-42\sources\`, rebuilt on
 every run (your `other-sources` folder is only read):
@@ -266,7 +260,7 @@ doesn't draft them again.
 |---|---|
 | Claude says it has no Jira tools | Jira MCP isn't connected in this session. Run `claude mcp list`, then `/mcp` inside Claude to sign in (section 1, step 1). |
 | `gh` fails when importing ADRs | Run `gh auth status`. For GitHub Enterprise, sign in with `gh auth login --hostname <your GitHub host>`. |
-| No PR discussions were imported | The ADRs were committed directly, or the PRs went into a branch your clone hasn't checked out. Pass the PR numbers with `--adr-prs`. |
+| No PR discussions were imported | The ADRs were committed directly, or the PRs went into a branch your clone hasn't checked out. Tell Claude the PR numbers, e.g. *"use ADR PRs 57 and 63"*. |
 | Claude can't read a ticket | Your Jira account may not have access to that project. Open the ticket in the browser to check. |
 | Jira says a field is required | Add it to `extra_fields` in `config.json`, e.g. `{"components": [{"name": "Backend"}]}` |
 | Linking to the epic fails | Set the `Epic:` line in `drafts.md` to your own epic, or leave it empty. Check `epic_link_field`. |
