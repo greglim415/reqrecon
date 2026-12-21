@@ -24,12 +24,12 @@ def roots(folder: Path, config: dict) -> dict[str, Path]:
     return found
 
 
-def check(citation: Citation, roots: dict[str, Path]) -> str:
+def check(citation: Citation, places: dict[str, Path]) -> str:
     """Fill in the citation's text from the real file. Returns what's wrong, or ""."""
     citation.text = []
-    if citation.root not in roots:
-        return f"root should be one of {', '.join(roots)}, not {citation.root!r}"
-    root = roots[citation.root].resolve()
+    if citation.root not in places:
+        return f"root should be one of {', '.join(places)}, not {citation.root!r}"
+    root = places[citation.root].resolve()
     path = (root / citation.file).resolve()
     if not path.is_relative_to(root):
         return f"the file is outside {citation.root}"
@@ -38,6 +38,8 @@ def check(citation: Citation, roots: dict[str, Path]) -> str:
     lines = path.read_text(encoding="utf-8-sig", errors="replace").splitlines()
     first, _, last = citation.lines.partition("-")   # "12-20" -> 12, 20; "7" -> 7, 7
     first, last = int(first), int(last or first)
+    if first > last:
+        return f"lines {citation.lines} are the wrong way round: write {last}-{first}"
     if not 1 <= first <= last <= len(lines):
         return f"lines {citation.lines} aren't in the file, which has {len(lines)} lines"
     if last - first + 1 > MAX_LINES:
