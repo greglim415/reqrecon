@@ -1,6 +1,14 @@
 # ticketflow
 
-Turn your requirements into Jira tickets for your team, and catch mistakes in them first.
+This is for you if:
+
+1. You write the technical Jira tickets for your team.
+2. Your requirements are scattered across documents, messages, emails and other Jira items.
+3. You'd rather not lose a day of dev time sifting through it all to write them.
+
+ticketflow turns that pile into drafted Jira tickets. Every ticket cites the exact lines it's based
+on, so you can check each one in seconds. You review and edit the drafts. Claude learns from your
+edits, and with your OK adds what it learned to `lessons.md`, so the next drafts need fewer fixes.
 
 - **Draft:** reads your sources (messages, emails, documents, ADRs, Jira items and code) and
   breaks the work down into tickets. Every ticket cites the exact lines it's based on, and you see
