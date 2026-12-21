@@ -1,12 +1,12 @@
 # Team code
 
 **What it is:** a scan of your own team's codebase (`team_code` in `config.json`): the code the
-tickets will change. It records what already exists for the item, so tickets don't ask for work
+tickets will change. It records what already exists for the work, so tickets don't ask for work
 that's done and name the files they'll really touch.
 
 **How to collect it:** skip this if `team_code` is empty. Run `git -C <team_code> pull` first, and
-only read the codebase: never change it. Search and read the code for each requirement in the item,
-then write `team-code-<KEY>.md`:
+only read the codebase: never change it. Search and read the code for each requirement in the
+sources, then write `team-code.md`:
 
 ```
 Kind: team-code

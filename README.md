@@ -1,21 +1,21 @@
 # ticketflow
 
-Turn epics and BLIs into Jira tickets for your team, and catch mistakes in them first.
+Turn your requirements into Jira tickets for your team, and catch mistakes in them first.
 
-- **Check:** compares an epic or BLI with the code it talks about, and flags claims that are wrong,
-  made up or vague.
-- **Draft:** breaks it down into tickets, using messages, emails, documents and code as sources.
-  Every ticket cites the exact lines it's based on, and you see the real text of each one.
+- **Draft:** reads your sources (messages, emails, documents, ADRs, Jira items and code) and
+  breaks the work down into tickets. Every ticket cites the exact lines it's based on, and you see
+  the real text of each one.
 - **Create:** after you review and tick the drafts, creates them in Jira.
+- **Check** (optional): compares an epic or BLI with the code it talks about, and flags claims that
+  are wrong, made up or vague.
 
 You run it from Claude Code, which reaches Jira through your MCP connection. Nothing goes to Jira
 until you have ticked it and confirmed.
 
 ```
-epic / BLI ──check──> verdict: what's wrong with it
-           ──draft──> drafts.json ──(you edit and mark)──> create ──> tickets in Jira
-              ▲
-   messages, emails, documents, code
+messages, emails, documents, ADRs ─┐
+Jira items (through MCP)           ├──draft──> drafts.json ──(you edit and mark)──> create ──> tickets in Jira
+code                               ┘
 ```
 
 ---
@@ -71,7 +71,7 @@ MCP connection: there are no Jira tokens or URLs in this repo.
    | `epic_link_field` | `"parent"` on Jira Cloud. On Jira Data Center, the Epic Link field ID, e.g. `"customfield_10014"`. |
    | `team_code` | A clone of your team's codebase, the one the tickets will change. |
    | `reference_code` | A clone of the codebase the epics talk about, e.g. another team's, to check their claims. |
-   | `other_sources` | A folder with one subfolder per item for your messages, emails and documents, e.g. `other-sources\RES-42\`. |
+   | `other_sources` | One folder for all your messages, emails, documents and ADRs, e.g. `other-sources`. |
 
    Claude only reads the codebases, never changes them. It pulls `team_code` before using it; pull
    `reference_code` yourself.
@@ -79,34 +79,20 @@ MCP connection: there are no Jira tokens or URLs in this repo.
 4. **Describe your team** under "Our team" at the top of `.claude/skills/ticketflow/lessons.md`:
    team size, sprint length, how you like tickets written. Claude reads it before every draft.
 
-5. **Do a test run** with a small, low-stakes item, and create only one ticket. It tells you
+5. **Do a test run** with a small, low-stakes piece of work, and create only one ticket. It tells you
    whether epic linking and required fields work in your Jira.
 
 ---
 
-## 2. The flow, for each epic or BLI
+## 2. The flow
 
 Start `claude` in the `ticketflow` folder, then:
 
-### Step 1: Check it (optional)
+### Step 1: Put your sources in one folder
 
-```
-/ticketflow check RES-42
-```
-
-Claude reads RES-42 and checks every claim in it against `reference_code`. You get a verdict:
-
-| Verdict | What to do |
-|---|---|
-| **Solid** | Go on to step 2. |
-| **Needs fixes** | Ask Claude to draft a comment for the item's authors, then post it yourself. Carry on in parallel. |
-| **Largely unsupported** | Stop. Don't plan work on it until it's fixed. |
-
-### Step 2: Add messages, emails and documents (optional)
-
-Claude collects the Jira item and the code itself. What it can't reach is your **messages, emails
-and documents**. If they matter, put them in a folder for the item, e.g. `other-sources\RES-42\`,
-one `.txt` or `.md` file each, starting with this header:
+Claude reads Jira and the code itself. What it can't reach is your **messages, emails, documents
+and ADRs**. Put them in your `other-sources\` folder, one `.txt` or `.md` file each, starting with
+this header:
 
 ```
 Kind: email
@@ -120,24 +106,39 @@ Date: 2026-02-10
 - Use `yyyy-mm-dd` dates: when sources disagree, the newest one wins.
 - Name files clearly (`email-legal.txt`, `chat-scope.txt`): tickets cite them by file name and
   line number.
-- Only add what's relevant. Five good sources beat thirty noisy ones.
+- Mention Jira keys where they matter ("as agreed in RES-42"): Claude reads those items too.
+- Keep the folder to the work you're drafting now. When it's done, move its files into a
+  subfolder named `done\`, which Claude ignores. Other subfolders are fine if you like them.
+- Long-lived documents such as ADRs can stay: Claude uses them whenever they apply.
 
-### Step 3: Draft
+### Step 2: Draft
 
 ```
-/ticketflow draft RES-42
+/ticketflow draft
 ```
 
-Claude collects every source into `.ticketflow\RES-42\sources\` (rebuilt each run): your files, the
-Jira item, a check of `reference_code` and a scan of `team_code`. The scan, `team-code-RES-42.md`,
-shows what your code already has for the item, and is worth reading yourself.
+Claude reads everything in `other-sources\`, the Jira items your files mention, and their links.
+It collects them into `.ticketflow\sources\` (rebuilt each run), along with a check of
+`reference_code` and a scan of `team_code`. The scan, `team-code.md`, shows what your code already
+has for the work, and is worth reading yourself.
+
+You can narrow it down or point it at Jira items yourself:
+
+```
+/ticketflow draft expense approvals
+/ticketflow draft expense approvals, see RES-42
+```
+
+If the folder holds several separate pieces of work and you gave no topic, Claude asks which to
+draft. When it's done, it tells you which files and Jira items it used and which files it skipped:
+say "use X" or "drop Y" and it drafts again.
 
 Then it writes `drafts.json`. Each ticket cites its sources by file and line numbers, never by
 copying text. `python -m ticketflow verify` then checks every citation and fills in the real text
 of those lines from the files themselves, so what you read is always the source, never a copy.
 Code is cited straight from your codebases, so it's checked against the real code.
 
-### Step 4: Review drafts.json
+### Step 3: Review drafts.json
 
 This is the important step. Each ticket looks like this:
 
@@ -147,7 +148,7 @@ This is the important step. Each ticket looks like this:
   "created": "",
   "type": "Story",
   "summary": "Log every approval for audit",
-  "epic": "RES-42",
+  "epic": "MYTEAM-7",
   "labels": ["ticketflow"],
   "confidence": "high",
   "description": "As an auditor, I want every approval logged, so that approvals can be verified.",
@@ -172,11 +173,12 @@ Go through it in this order:
 3. **Each ticket:** right size? Testable acceptance criteria? Does each source's `text` really
    back it up? Edit anything freely, as long as the file stays valid JSON. To cite something
    else, change `file` and `lines`; `text` is refilled on the next check.
-4. **`epic`:** if Jira may refuse the link (e.g. the item is in another team's project), put your
-   own team's epic there, or leave it empty.
+4. **`epic`:** the epic each ticket goes under. Claude fills it in only when one of your Jira
+   sources is clearly the parent epic in your project; otherwise it's empty. Put your own team's
+   epic there, or leave it empty.
 5. **Mark the ones you want:** set `"create": true`.
 
-### Step 5: Create
+### Step 4: Create
 
 ```
 /ticketflow create
@@ -187,13 +189,28 @@ confirm, then creates them. Each created ticket gets its key in `"created"`, so 
 never creates duplicates. Finally it looks at what you changed in the drafts and may propose a
 lesson (see section 4).
 
+### Optional: check an epic or BLI first
+
+```
+/ticketflow check RES-42
+```
+
+Claude reads RES-42 and checks every claim in it against `reference_code`. You get a verdict:
+
+| Verdict | What to do |
+|---|---|
+| **Solid** | Draft from it. |
+| **Needs fixes** | Ask Claude to draft a comment for the item's authors, then post it yourself. Carry on in parallel. |
+| **Largely unsupported** | Stop. Don't plan work on it until it's fixed. |
+
 ---
 
 ## 3. When requirements change
 
-Add the new message or email to the item's folder and run the draft again. Your previous
-`drafts.json` is kept as `drafts.previous.json`. Claude skips tickets that already exist under the
-item; if you created tickets with an empty `epic`, tell Claude which ones exist.
+Add the new message or email to `other-sources\` and run the draft again. Your previous
+`drafts.json` is kept as `drafts.previous.json`. Claude skips tickets that already exist: the
+ones in your project with your `labels`, and the ones under the Jira items it read. If you removed
+the label from a ticket, tell Claude it exists.
 
 ## 4. Making it better over time
 
@@ -216,7 +233,7 @@ item; if you created tickets with an empty `epic`, tell Claude which ones exist.
 | `drafts.json` isn't in the right shape | `verify` lists each mistake with where it is, e.g. `tickets.0.confidence: Field required`. Usually a typo or a missing comma from an edit. |
 | `No module named 'pydantic'` | The requirements aren't installed in the Python that ran it. Run `venv\Scripts\python -m pip install -r requirements.txt`. |
 | Linking to the epic fails | Set the ticket's `epic` in `drafts.json` to your own epic, or leave it empty. Check `epic_link_field`. |
-| Every ticket is low confidence | The item is too thin to cite. Add messages, emails or documents to its folder. |
+| Every ticket is low confidence | The sources are too thin to cite. Add messages, emails or documents about the work to `other-sources\`. |
 
 ## 6. Data rules
 
