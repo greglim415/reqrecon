@@ -42,9 +42,9 @@ Checks an epic or BLI against the code it talks about, before anyone plans work 
 2. **Collect the other sources.** For every other file in `source-types/`, follow its "How to
    collect it" (skip `reference-code` if a check from today is already in the folder). Skip any
    source the user asked to skip for this run.
-3. **Check the headers:** `python -m ticketflow sources .ticketflow/<KEY>/sources`. If it lists
-   problems in the user's files, tell the user and ask whether to continue. Fix problems in files
-   you wrote yourself.
+3. **Check the headers:** every file in the sources folder should start with `Kind:` (one of the
+   files in `source-types/`), `Author:` and `Date:` (yyyy-mm-dd) lines, then a blank line. If a
+   user's file doesn't, tell the user and ask whether to continue. Fix files you wrote yourself.
 4. **Read everything you need:** every file in the sources folder; every file in `source-types/`
    (the "How to weigh it" parts); `lessons.md`; `team_context` from `config.json`; and the tickets
    that already exist under the item (JQL `parent = <KEY>` or `"Epic Link" = <KEY>`, and its issue

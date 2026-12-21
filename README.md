@@ -209,7 +209,7 @@ item; if you created tickets with an empty `epic`, tell Claude which ones exist.
 |---|---|
 | Claude says it has no Jira tools | Jira MCP isn't connected in this session. Run `claude mcp list`, then `/mcp` inside Claude to sign in. |
 | Claude can't read a ticket | Your Jira account may not have access to that project. Open it in the browser to check. |
-| A source has header problems | Run `python -m ticketflow sources .ticketflow\RES-42\sources`: it lists each file's problems. |
+| Claude says a source has no header | Start the file with `Kind:`, `Author:` and `Date:` lines, then a blank line, as in section 2. |
 | Jira says a field is required | Add it to `extra_fields` in `config.json`, e.g. `{"components": [{"name": "Backend"}]}` |
 | `drafts.json` isn't in the right shape | `verify` lists each mistake with where it is, e.g. `tickets.0.confidence: Field required`. Usually a typo or a missing comma from an edit. |
 | `No module named 'pydantic'` | The requirements aren't installed in the Python that ran it. Run `venv\Scripts\python -m pip install -r requirements.txt`. |
@@ -228,7 +228,6 @@ item; if you created tickets with an empty `epic`, tell Claude which ones exist.
 | `.claude/skills/ticketflow/SKILL.md` | The steps Claude follows for check, draft and create |
 | `.claude/skills/ticketflow/source-types/` | One file per kind of source: what it is, how to collect it, how to weigh it |
 | `.claude/skills/ticketflow/lessons.md` | Lessons from past runs, read before every draft |
-| `ticketflow/sources.py` | Reads source files and checks their headers |
 | `ticketflow/drafts.py` | The shape of `drafts.json`; anything malformed is rejected |
 | `ticketflow/verify.py` | Checks every citation in `drafts.json` and fills in the real text it cites |
 | `requirements.txt` | What to install: Pydantic |

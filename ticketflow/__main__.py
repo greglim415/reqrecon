@@ -1,8 +1,6 @@
-"""python -m ticketflow sources <sources folder>    list the sources and any problems in their headers
-python -m ticketflow verify <sources folder>     check every citation in drafts.json and fill in its text
+"""python -m ticketflow verify <sources folder>     check every citation in drafts.json and fill in its text
 
-The /ticketflow skill runs `sources` before drafting, and `verify` after drafting and before
-creating tickets.
+The /ticketflow skill runs `verify` after drafting and before creating tickets.
 """
 from __future__ import annotations
 
@@ -12,20 +10,10 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from .sources import load_sources
 from .verify import verify
 
 CONFIG_FILE = Path("config.json")
 DRAFTS_FILE = Path("drafts.json")
-
-
-def list_sources(folder: Path) -> None:
-    sources = load_sources(folder)
-    for s in sources:
-        print(f"{s.path:40} {s.kind:15} {s.header.get('date', ''):10}  {s.header.get('author', '')}")
-    problems = [f"{s.path}: {problem}" for s in sources for problem in s.problems]
-    if problems:
-        sys.exit("\n".join(["", "Problems:"] + problems))
 
 
 def check_drafts(folder: Path) -> None:
@@ -43,7 +31,7 @@ def check_drafts(folder: Path) -> None:
 
 
 def main() -> None:
-    commands = {"sources": list_sources, "verify": check_drafts}
+    commands = {"verify": check_drafts}
     if len(sys.argv) != 3 or sys.argv[1] not in commands:
         sys.exit(__doc__)
     commands[sys.argv[1]](Path(sys.argv[2]))
