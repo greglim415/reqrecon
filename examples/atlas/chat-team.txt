@@ -1,3 +1,4 @@
+Kind: message
 Author: Atlas team chat
 Date: 2026-02-24
 
