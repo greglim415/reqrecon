@@ -7,11 +7,10 @@ Every ticket needs at least one citation in its `### Sources` section, written a
 The file must exist in the sources folder, and the quote must appear in it word for word
 (differences in spacing, capitals and curly quotes don't count). A failing citation gets a note at
 the end of its line, e.g. `(CHECK: quote not found in the file)`; each run clears the old notes
-first. The problems are also saved to verify.json next to the sources folder, for lessons.
+first.
 """
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 
@@ -61,5 +60,4 @@ def verify(drafts: Path, folder: Path) -> list[dict]:
     marked = [f"{line} (CHECK: {bad_lines[line.strip()]})" if line.strip() in bad_lines else line
               for line in text.splitlines()]
     drafts.write_text("\n".join(marked) + "\n", encoding="utf-8")
-    (folder.parent / "verify.json").write_text(json.dumps(problems, indent=2, ensure_ascii=False), encoding="utf-8")
     return problems
